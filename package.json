@@ -18,7 +18,8 @@
     "e2e": "playwright test",
     "e2e:install": "playwright install chromium",
     "build:store": "node scripts/package-store.mjs",
-    "store-assets": "node -e \"process.env.STORE_ASSETS='1'; require('child_process').execSync('npx playwright test e2e/store-assets',{stdio:'inherit',env:process.env})\""
+    "store-assets": "node -e \"process.env.STORE_ASSETS='1'; require('child_process').execSync('npx playwright test e2e/store-assets',{stdio:'inherit',env:process.env})\"",
+    "e2e:edge": "node -e \"process.env.E2E_CHANNEL='msedge';require('child_process').execSync('npx playwright test',{stdio:'inherit',env:process.env})\""
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^2.7.1",

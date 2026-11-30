@@ -1,7 +1,7 @@
 # AI Ready Tools Extension
 
 Saved prompts for [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com),
-[Microsoft Copilot](https://copilot.microsoft.com) and
+[Microsoft Copilot](https://copilot.com) and
 [Google Gemini](https://gemini.google.com), one click away in a sidebar.
 Clicking a button types the prompt into that site's chat box for you to
 check. **Nothing is ever sent automatically.**

@@ -130,7 +130,7 @@ test("Gemini: its Usage page's numbers are kept and shown on every Gemini page",
 })
 
 test('Copilot shows no usage anywhere, so it gets no box', async ({ context }) => {
-  await context.route('https://copilot.microsoft.com/**', (route) =>
+  await context.route('https://copilot.com/**', (route) =>
     route.fulfill({
       contentType: 'text/html',
       body: '<!doctype html><body><span contenteditable="true" aria-label="Message Copilot"></span></body>',
@@ -138,7 +138,7 @@ test('Copilot shows no usage anywhere, so it gets no box', async ({ context }) =
   )
   const page = await context.newPage()
   const loaded = page.waitForEvent('console', (m) => m.text().includes('content script loaded'))
-  await page.goto('https://copilot.microsoft.com/')
+  await page.goto('https://copilot.com/chat')
   await loaded
   await page.waitForTimeout(1500)
   await expect(page.locator('#claude-tools-usage-widget')).toHaveCount(0)

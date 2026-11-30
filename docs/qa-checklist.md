@@ -48,7 +48,9 @@ Do each of these signed in to the site, on a normal new chat:
 - [ ] **ChatGPT** (chatgpt.com): panel opens from the toolbar icon; clicking a
       prompt types it into the chat box, nothing is sent; pressing Send counts
       the run (Sort by most used goes up).
-- [ ] **Copilot** (copilot.microsoft.com or copilot.com): same three checks.
+- [ ] **Copilot** (copilot.com; copilot.microsoft.com redirects there): same three
+      checks. In **Edge** the extension cannot run on copilot.microsoft.com itself
+      (Edge protects that address from all extensions), only on copilot.com.
 - [ ] **Microsoft 365 Copilot** (m365.cloud.microsoft/chat), if the company
       uses it: same three checks.
 - [ ] **Gemini** (gemini.google.com): same three checks.

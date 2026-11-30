@@ -42,8 +42,8 @@ const SITES: SiteCase[] = [
     clear: 'document.querySelector("#mobile-composer-prompt").value = ""',
   },
   {
-    name: 'Copilot',
-    url: 'https://copilot.microsoft.com/',
+    name: 'Copilot (work, copilot.cloud.microsoft)',
+    url: 'https://copilot.cloud.microsoft/',
     html: '<textarea id="userInput" data-testid="composer-input" placeholder="Message Copilot"></textarea>',
     input: '#userInput',
     clear: 'document.querySelector("#userInput").value = ""',

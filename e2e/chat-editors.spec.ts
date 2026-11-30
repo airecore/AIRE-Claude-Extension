@@ -17,7 +17,9 @@ const EDITORS: { name: string; host: string; script: string }[] = [
     // Copilot's Lexical editor: handles the paste itself and draws it on
     // its next render.
     name: 'takes the paste itself and draws it a moment later (Lexical)',
-    host: 'copilot.microsoft.com',
+    // copilot.com, not copilot.microsoft.com: Edge lets no extension run
+    // on the latter, and Copilot now redirects there anyway.
+    host: 'copilot.com',
     script: `
       const box = document.getElementById('box')
       box.addEventListener('paste', (e) => {

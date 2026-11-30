@@ -21,7 +21,15 @@ export const test = base.extend<{ sidepanel: Page }, { context: BrowserContext }
       const userDataDir = mkdtempSync(join(tmpdir(), 'aire-ext-e2e-'))
       const context = await chromium.launchPersistentContext(userDataDir, {
         headless: false,
-        args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
+        // E2E_CHANNEL=msedge runs the whole suite in Microsoft Edge instead.
+        channel: process.env.E2E_CHANNEL || undefined,
+        args: [
+          `--disable-extensions-except=${EXTENSION_PATH}`,
+          `--load-extension=${EXTENSION_PATH}`,
+          // Local runs open on the second monitor, out of the way of the main
+          // screen (E2E_WINDOW_POSITION=x,y to change). Not in CI.
+          ...(process.env.CI ? [] : [`--window-position=${process.env.E2E_WINDOW_POSITION || '2620,180'}`]),
+        ],
       })
       // No test may leave an error in the console: the extension, the
       // claude.ai page script and the service worker are all watched, and
