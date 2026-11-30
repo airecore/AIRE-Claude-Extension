@@ -1,4 +1,4 @@
-# Chrome Web Store Listing — AI Ready Tools Extension
+# Store Listing — AI Ready Tools Extension (Chrome Web Store and Edge Add-ons)
 
 > Last Updated: 2026-11-21. Everything the Chrome Developer Dashboard asks
 > for, ready to copy-paste. Items marked **NEEDED** come from the company
@@ -30,6 +30,9 @@ Admins publish shared prompts in tabs such as Sales and Support, and every membe
 Invite teammates by email. Nobody joins a team without accepting the invite, and colleagues at your company's email domain can ask to join for an admin to approve.
 Admins see which shared prompts get used and each member's Claude and Gemini usage levels, to keep the library useful and spot when the team is close to its limits.
 
+YOUR USAGE AT A GLANCE
+A small usage box in the site's own sidebar shows how much of your plan you have used: session and weekly limits on Claude, current and weekly limits on Gemini, and uses left per feature (such as deep research and images) on ChatGPT. It is read from your own account in your browser and styled to match each site. Copilot does not show usage, so it has no box.
+
 HOW TO USE IT
 1. Open Claude, ChatGPT, Copilot or Gemini and click the AIRE icon in the toolbar to open the sidebar.
 2. Click "Add prompt", then pick one from the library or write your own.
@@ -37,12 +40,14 @@ HOW TO USE IT
 
 PRIVACY
 Your own prompts never leave your browser. If you sign in for team features, your email, membership, usage percentages and shared-prompt run counts are stored so your organisation's admins can see them; leaving the organisation deletes that data. The extension never reads or stores your AI conversations. Full details in the privacy policy.
+
+AI Ready Tools Extension is made by AIRE (getaiready.now). It is not affiliated with or endorsed by Anthropic, OpenAI, Microsoft or Google. Claude, ChatGPT, Copilot and Gemini are trademarks of their owners.
 ```
 
 **Category**: Productivity (Workflow & Planning)
 
 **Single Purpose**
-Inserts the user's saved prompts into the chat box of AI assistants (Claude, ChatGPT, Copilot, Gemini) from a sidebar, with optional sharing of those prompts across an organisation.
+A sidebar of saved prompts for AI chat sites (Claude, ChatGPT, Copilot, Gemini): it types the chosen prompt into the site's chat box and shows the user's own usage on that site, with optional sharing of prompts across an organisation.
 
 **Primary Language**: English
 
@@ -139,11 +144,51 @@ in the README: Clerk production instance, the two config edits, contact
 email, licensed font, test-data cleanup, draft upload to get the store
 extension ID, its Clerk redirect URI, then submit.
 
+### Test instructions (paste into the "Test instructions" field)
+```
+No account is needed for the main feature.
+1. Open https://claude.ai, https://chatgpt.com, https://copilot.com or https://gemini.google.com and sign in to that site with any account.
+2. Click the AI Ready Tools icon in the toolbar. The sidebar opens.
+3. Click "+ Add prompt", pick any prompt from the library, then click Run. The text appears in the site's chat box. Nothing is sent: press Send yourself.
+4. The "Usage" box in the site's left sidebar shows your own usage on Claude, ChatGPT and Gemini (on Gemini, open Settings > Usage limits once first).
+Team features (optional): Settings > Sign in with the test account below, using the emailed code.
+Test account: NEEDED (a reviewer login on the production sign-in)
+```
+
 ### Known Issues / Limitations
 - Depends on each site's chat box staying recognisable (markers listed in
   `src/content/site-inputs.ts`); a site redesign could need an update.
 - Reviewers testing team features need a sign-in; personal buttons work
   without any account.
 
-### Rejection History
+## Microsoft Edge Add-ons
+
+Submitted through Microsoft Partner Center
+(https://partner.microsoft.com/dashboard/microsoftedge). The same store
+zip (`pnpm run build:store`) is uploaded; the extension runs unchanged in
+Edge (the whole e2e suite passes there: `pnpm run e2e:edge`).
+
+| Partner Center field | Value |
+|---|---|
+| Name | AI Ready Tools Extension |
+| Description | The Detailed Description above (Edge needs 250+ characters) |
+| Category | Productivity |
+| Extension logo (300×300, required) | `store-assets/edge-logo-300x300.png` |
+| Small promotional tile (440×280) | `store-assets/promo-tile-440x280.png` |
+| Screenshots (1280×800) | `store-assets/1-your-prompts.png` … `4-analytics.png` |
+| Search terms | AI prompts, prompt library, ChatGPT, Claude, Copilot, Gemini, team prompts |
+| Privacy policy URL | same as Chrome |
+| Website / support | https://getaiready.now/au · hello@getaiready.now |
+| Notes for certification | the Test instructions above |
+| Visibility | **Public** or **Hidden** (installable by link only). Edge has no "company domain only" option. |
+
+Edge differences to know:
+- Edge assigns its own extension ID. After the first draft upload, add
+  `https://<edge-extension-id>.chromiumapp.org/` as a redirect URI in the
+  Clerk OAuth application too, or sign-in fails in the Edge build.
+- Edge lets no extension run on copilot.microsoft.com (Microsoft protects
+  that address). Copilot itself now lives at copilot.com, where it works.
+- Edge review usually takes up to 7 business days.
+
+## Rejection History
 None yet.

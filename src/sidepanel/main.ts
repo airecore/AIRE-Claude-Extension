@@ -477,6 +477,19 @@ async function refresh(root: HTMLElement): Promise<void> {
           root.textContent = 'Something went wrong adding that prompt. Check the console for details.'
         }
       },
+      onLibraryAddAll: async (items: LibraryItem[]) => {
+        try {
+          for (const item of items) {
+            await toolService.createButton(item.name, item.prompt, item.type, activeTabId ?? undefined)
+          }
+          const tabName = tabs.find((t) => t.id === activeTabId)?.name
+          announce(tabName ? `Added ${items.length} prompts to ${tabName}.` : `Added ${items.length} prompts.`)
+          await refresh(root)
+        } catch (error) {
+          console.error('[Claude Tools] failed to add library prompts', error)
+          root.textContent = 'Something went wrong adding those prompts. Check the console for details.'
+        }
+      },
       onEdit: (button: Button) => {
         clearRunErrors()
         view = { mode: 'form', button }

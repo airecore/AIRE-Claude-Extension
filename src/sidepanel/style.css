@@ -1756,6 +1756,34 @@ select {
   gap: 6px;
 }
 
+.library-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.library-add-all {
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.library-add-all:hover {
+  border-color: var(--accent);
+}
+
+.library-add-all:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .library-section-title {
   margin: 0;
   font-size: 13px;

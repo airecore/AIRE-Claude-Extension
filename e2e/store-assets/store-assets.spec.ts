@@ -156,4 +156,12 @@ test('store screenshots and promo tile', async ({ context }) => {
     <div style="font-size:16px;color:#bdb6ac;margin-top:10px;line-height:1.4">Saved prompts and team prompt sharing<br>for Claude, ChatGPT, Copilot and Gemini</div>
   </body></html>`)
   await tile.screenshot({ path: join(OUT, 'promo-tile-440x280.png') })
+
+  // Microsoft Edge Add-ons requires a 300x300 store logo; made from the
+  // 400x400 AIRE logo (the 128px extension icon would be blurry).
+  const LOGO = readFileSync(join(ROOT, 'docs/getaiready_logo.jpg')).toString('base64')
+  const logo = await context.newPage()
+  await logo.setViewportSize({ width: 300, height: 300 })
+  await logo.setContent(`<!doctype html><html><body style="margin:0"><img src="data:image/jpeg;base64,${LOGO}" width="300" height="300" style="display:block"></body></html>`)
+  await logo.screenshot({ path: join(OUT, 'edge-logo-300x300.png') })
 })

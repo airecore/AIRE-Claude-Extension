@@ -147,3 +147,14 @@ test('adds tools from the library into the active tab', async ({ sidepanel: page
   await page.getByRole('button', { name: /back to general/i }).click()
   await expect(page.locator('.button-row-name')).toHaveText(['Rewrite in plain English', 'Create a Word document'])
 })
+
+test('adds a whole training pack from the library at once', async ({ sidepanel: page }) => {
+  await page.getByRole('button', { name: /add prompt/i }).click()
+  await page.getByRole('button', { name: 'Add all 3 Sales prompts' }).click()
+  await expect(page.locator('#live-status')).toContainText('Added 3 prompts')
+  // Once added, the pack's button goes away: nothing left to add.
+  await expect(page.getByRole('button', { name: /Add all \d+ Sales prompts/ })).toHaveCount(0)
+
+  await page.getByRole('button', { name: /back to general/i }).click()
+  await expect(page.locator('.button-row-name')).toHaveCount(3)
+})

@@ -82,6 +82,7 @@ export interface RenderContext {
   onDeleteTab: (id: string) => void
   onSetDefaultTab: (id: string) => void
   onLibraryAdd: (item: LibraryItem) => void
+  onLibraryAddAll: (items: LibraryItem[]) => void | Promise<void>
   onWriteOwnTool: () => void
   onLibraryDone: () => void
   onOpenSettings: () => void
@@ -194,6 +195,7 @@ export function renderApp(
     root.appendChild(
       renderLibrary(AIRE_LIBRARY, tab, tabState.allButtons, {
         onAdd: context.onLibraryAdd,
+        onAddAll: context.onLibraryAddAll,
         onWriteOwn: context.onWriteOwnTool,
         onDone: context.onLibraryDone,
       }),
@@ -387,7 +389,7 @@ export function renderApp(
   if (visibleButtons.length === 0) {
     const empty = document.createElement('p')
     empty.className = 'empty-state'
-    empty.textContent = hasTabs ? 'No prompts in this tab yet.' : 'No prompts yet.'
+    empty.textContent = hasTabs ? 'No prompts in this tab yet. Write your own, or add ready-made ones for sales, customer service, marketing and more.' : 'No prompts yet.'
     panel.appendChild(empty)
   } else {
   const list = document.createElement('ul')
