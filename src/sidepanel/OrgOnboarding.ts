@@ -1,3 +1,4 @@
+import { USAGE_SHARING_NOTICE } from '../shared/usage-sharing'
 export interface OrgOnboardingContext {
   onSubmit: (data: { orgName: string; initialMemberEmails: string[] }) => void
   onCancel: () => void
@@ -29,7 +30,8 @@ export function renderOrgOnboarding(context: OrgOnboardingContext): HTMLElement 
   hint.className = 'settings-hint'
   hint.textContent =
     "Only if you want to share prompts with a team. You'll be its admin and can invite people. " +
-    'If your company already has one, this sends its admins a request to join instead.'
+    'If your company already has one, this sends its admins a request to join instead. ' +
+    USAGE_SHARING_NOTICE
   container.appendChild(hint)
 
   const form = document.createElement('form')

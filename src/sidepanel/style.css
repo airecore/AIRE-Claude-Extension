@@ -1404,7 +1404,15 @@ select {
   gap: 2px;
   padding-left: 6px;
   overflow-x: auto;
-  scrollbar-width: none;
+  /* Thin scrollbar that shows on hover, so overflowing tabs read as scrollable. */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  overscroll-behavior-x: contain;
+}
+
+.folder-tabs-row:hover,
+.folder-tabs-row:focus-within {
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .folder-tabs-list {
@@ -1756,34 +1764,6 @@ select {
   gap: 6px;
 }
 
-.library-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.library-add-all {
-  padding: 3px 10px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.library-add-all:hover {
-  border-color: var(--accent);
-}
-
-.library-add-all:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 .library-section-title {
   margin: 0;
   font-size: 13px;
@@ -1919,4 +1899,12 @@ select {
 .edit-form-actions button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.settings-toggle {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
 }

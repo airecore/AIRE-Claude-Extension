@@ -4,8 +4,6 @@ import { joinTabLabel } from '../shared/tab-label'
 
 export interface LibraryContext {
   onAdd: (item: LibraryItem) => void
-  /** Adds every not-yet-added prompt in a section at once (training packs). */
-  onAddAll: (items: LibraryItem[]) => void
   onWriteOwn: () => void
   onDone: () => void
 }
@@ -57,26 +55,10 @@ export function renderLibrary(
     const group = document.createElement('section')
     group.className = 'library-section'
 
-    const head = document.createElement('div')
-    head.className = 'library-section-head'
     const title = document.createElement('h3')
     title.className = 'library-section-title'
     title.textContent = section.title
-    head.appendChild(title)
-    const missing = section.items.filter((item) => !inTab.has(item.prompt.trim()))
-    if (missing.length > 1) {
-      const addAll = document.createElement('button')
-      addAll.type = 'button'
-      addAll.className = 'library-add-all'
-      addAll.textContent = `Add all ${missing.length}`
-      addAll.setAttribute('aria-label', `Add all ${missing.length} ${section.title} prompts`)
-      addAll.addEventListener('click', () => {
-        addAll.disabled = true
-        context.onAddAll(missing)
-      })
-      head.appendChild(addAll)
-    }
-    group.appendChild(head)
+    group.appendChild(title)
 
     if (section.note) {
       const note = document.createElement('p')

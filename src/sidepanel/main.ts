@@ -61,6 +61,7 @@ import {
 } from '../shared/org-members'
 import { clearPromptDraft, type ManageOrgState } from './ManageOrganisation'
 import { TEAM_RUN_KEY } from './TeamSection'
+import { isUsageSharingOn, setUsageSharing } from '../shared/usage-sharing'
 import { reportUsage, fetchOrgUsage, type OrgUsageSnapshot } from '../shared/usage-report'
 
 // First, so errors anywhere below are captured in the tester build.
@@ -95,6 +96,9 @@ let teamPrompts: OrgPromptsResult = { orgName: null, tabs: [], prompts: [] }
 // no longer exists.
 let teamActiveTabId: string | null = null
 let orgSession: OrgSessionState | null = null
+// Mirrors chrome.storage; reportCurrentUsage re-reads it before every report.
+let shareUsage = true
+void isUsageSharingOn().then((on) => (shareUsage = on))
 let orgMembers: OrgMember[] = []
 let manageOrgLoading = false
 let manageOrgBusy = false
@@ -291,6 +295,7 @@ async function runOrgWrite(
 }
 
 async function reportCurrentUsage(): Promise<void> {
+  if (!(await isUsageSharingOn())) return
   const idToken = await authAdapter.getValidToken()
   if (!idToken) return
   try {
@@ -475,19 +480,6 @@ async function refresh(root: HTMLElement): Promise<void> {
         } catch (error) {
           console.error('[Claude Tools] failed to add library tool', error)
           root.textContent = 'Something went wrong adding that prompt. Check the console for details.'
-        }
-      },
-      onLibraryAddAll: async (items: LibraryItem[]) => {
-        try {
-          for (const item of items) {
-            await toolService.createButton(item.name, item.prompt, item.type, activeTabId ?? undefined)
-          }
-          const tabName = tabs.find((t) => t.id === activeTabId)?.name
-          announce(tabName ? `Added ${items.length} prompts to ${tabName}.` : `Added ${items.length} prompts.`)
-          await refresh(root)
-        } catch (error) {
-          console.error('[Claude Tools] failed to add library prompts', error)
-          root.textContent = 'Something went wrong adding those prompts. Check the console for details.'
         }
       },
       onEdit: (button: Button) => {
@@ -856,6 +848,13 @@ async function refresh(root: HTMLElement): Promise<void> {
         promptFormError = null
         view = { mode: 'settings' }
         void refresh(root)
+      },
+      shareUsage,
+      onShareUsageChange: async (on: boolean) => {
+        shareUsage = on
+        await setUsageSharing(on)
+        if (on) void reportCurrentUsage()
+        announce(on ? 'Your usage is shared with your admins.' : 'Your usage is no longer shared.')
       },
       onAcceptInvite: async () => {
         const idToken = await authAdapter.getValidToken()

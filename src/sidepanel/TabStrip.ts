@@ -178,5 +178,22 @@ export function renderTabStrip(tabs: ToolTab[], context: TabStripContext): HTMLE
   const row = document.createElement('div')
   row.className = 'folder-tabs-row'
   row.append(list, addButton)
+  // Many tabs overflow the row: a mouse wheel scrolls it sideways, and the
+  // scroll position survives the redraw after every click, with the active
+  // tab brought into view.
+  row.addEventListener('wheel', (event) => {
+    if (row.scrollWidth <= row.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+    event.preventDefault()
+    row.scrollLeft += event.deltaY
+  }, { passive: false })
+  row.addEventListener('scroll', () => {
+    lastScrollLeft = row.scrollLeft
+  })
+  requestAnimationFrame(() => {
+    row.scrollLeft = lastScrollLeft
+    list.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  })
   return row
 }
+
+let lastScrollLeft = 0

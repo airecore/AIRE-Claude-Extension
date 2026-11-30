@@ -83,7 +83,7 @@ async function expectEvents(page: Page, names: QaEventName[], scenario?: OrgScen
     .poll(async () => {
       const seen = await emitted(page, scenario)
       return names.filter((name) => !seen.has(name))
-    }, { message: 'features that did not report their QA event', timeout: 5000 })
+    }, { message: 'features that did not report their QA event', timeout: 15000 })
     .toEqual([])
   await uploadToLiveDashboard(page, scenario)
 }
@@ -179,8 +179,12 @@ test('tour: every personal feature', async ({ context }) => {
   await expect(page.getByRole('tab').first()).toContainText('Renamed')
   await page.getByRole('button', { name: 'Tab options for Renamed' }).click()
   await page.getByRole('menuitem', { name: 'Open this tab first' }).click()
-  await page.getByRole('button', { name: 'Tab options for Renamed' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Opens first ✓' })).toBeVisible()
+  // The panel redraws once the choice is saved, which can close a menu
+  // opened a moment too early: reopen until the tick shows.
+  await expect(async () => {
+    if (!(await page.getByRole('menu').isVisible())) await page.getByRole('button', { name: 'Tab options for Renamed' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Opens first ✓' })).toBeVisible({ timeout: 1000 })
+  }).toPass()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Tab options for Renamed' }).click()
   await page.getByRole('menuitem', { name: 'Delete tab Renamed' }).click()

@@ -3,6 +3,7 @@ import { enabledProviders } from '../shared/auth/providers'
 import type { ProviderId } from '../shared/auth/providers'
 import { LINKS, extensionVersion } from '../shared/links'
 import { QA_ENABLED } from '../shared/qa/config'
+import { USAGE_SHARING_NOTICE } from '../shared/usage-sharing'
 
 export interface SettingsPanelContext {
   onExport: () => void
@@ -22,6 +23,9 @@ export interface SettingsPanelContext {
   /** Withdraw from the current org (member), cancel a pending request, or decline an invite. */
   onLeaveOrg: () => void
   onAcceptInvite: () => void
+  /** Members only: whether usage levels are reported to admins. */
+  shareUsage: boolean
+  onShareUsageChange: (on: boolean) => void
   /** Opens the optional "Create an organisation" form. */
   onCreateOrg?: () => void
   /** Tester build only: the feedback entry point and build label. */
@@ -143,6 +147,7 @@ function renderAccount(context: SettingsPanelContext): HTMLElement {
     actions.appendChild(actionButton('Leave organisation', context.onLeaveOrg))
   } else if (org?.state === 'invited') {
     status(inviteText(org.org.name, org.invitedBy))
+    whoText.appendChild(el('p', 'settings-hint', USAGE_SHARING_NOTICE))
     const accept = actionButton(
       'Accept invite',
       () => {
@@ -174,6 +179,22 @@ function renderAccount(context: SettingsPanelContext): HTMLElement {
 
   actions.appendChild(actionButton('Sign out', context.onSignOut))
   body.appendChild(actions)
+
+  if (org?.state === 'active') {
+    const toggle = document.createElement('input')
+    toggle.type = 'checkbox'
+    toggle.className = 'settings-toggle'
+    toggle.checked = context.shareUsage
+    toggle.setAttribute('aria-label', 'Share my usage with admins')
+    toggle.addEventListener('change', () => context.onShareUsageChange(toggle.checked))
+    body.appendChild(
+      row(
+        'Share my usage with admins',
+        `${org.org.name}’s admins see how much of each AI site’s usage limit you’ve used: percentages only, never your chats.`,
+        toggle,
+      ),
+    )
+  }
   return section
 }
 

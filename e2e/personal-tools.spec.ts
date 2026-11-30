@@ -148,13 +148,28 @@ test('adds tools from the library into the active tab', async ({ sidepanel: page
   await expect(page.locator('.button-row-name')).toHaveText(['Rewrite in plain English', 'Create a Word document'])
 })
 
-test('adds a whole training pack from the library at once', async ({ sidepanel: page }) => {
-  await page.getByRole('button', { name: /add prompt/i }).click()
-  await page.getByRole('button', { name: 'Add all 3 Sales prompts' }).click()
-  await expect(page.locator('#live-status')).toContainText('Added 3 prompts')
-  // Once added, the pack's button goes away: nothing left to add.
-  await expect(page.getByRole('button', { name: /Add all \d+ Sales prompts/ })).toHaveCount(0)
+test('many tabs: the tab row scrolls with the mouse wheel and keeps its place', async ({ sidepanel: page }) => {
+  await page.setViewportSize({ width: 360, height: 700 })
+  for (const name of ['Sales team', 'Customer service', 'Marketing ideas', 'Operations', 'Research notes', 'Weekly reports', 'Onboarding']) {
+    await page.getByRole('button', { name: 'Add tab' }).click()
+    await expect(page.getByRole('textbox', { name: /tab name/i })).toBeFocused()
+    await page.keyboard.type(name)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('tab', { name: new RegExp(name) })).toBeVisible()
+  }
+  const row = page.locator('.folder-tabs-row')
+  await expect.poll(() => row.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
 
-  await page.getByRole('button', { name: /back to general/i }).click()
-  await expect(page.locator('.button-row-name')).toHaveCount(3)
+  // The last-made tab is active and was brought into view; scroll back to the start.
+  await row.evaluate((el) => (el.scrollLeft = 0))
+  await row.hover()
+  await page.mouse.wheel(0, 200)
+  await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+
+  // Clicking a tab redraws the row: it must not jump back to the start.
+  const before = await row.evaluate((el) => el.scrollLeft)
+  await page.getByRole('tab', { name: /Operations/ }).click()
+  await expect(page.getByRole('tab', { name: /Operations/ })).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+  expect(before).toBeGreaterThan(0)
 })

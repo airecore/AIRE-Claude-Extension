@@ -17,6 +17,7 @@ import type { FeedbackInput } from '../shared/qa/feedback'
 import type { OrgPrompt, OrgPromptsResult } from '../shared/org-prompts'
 import type { OrgSessionState } from '../shared/org-session'
 import type { ProviderId } from '../shared/auth/providers'
+import { USAGE_SHARING_NOTICE } from '../shared/usage-sharing'
 
 export type View =
   | { mode: 'list' }
@@ -82,7 +83,6 @@ export interface RenderContext {
   onDeleteTab: (id: string) => void
   onSetDefaultTab: (id: string) => void
   onLibraryAdd: (item: LibraryItem) => void
-  onLibraryAddAll: (items: LibraryItem[]) => void | Promise<void>
   onWriteOwnTool: () => void
   onLibraryDone: () => void
   onOpenSettings: () => void
@@ -99,6 +99,8 @@ export interface RenderContext {
   onOpenManageOrg: () => void
   onLeaveOrg: () => void
   onAcceptInvite: () => void
+  shareUsage: boolean
+  onShareUsageChange: (on: boolean) => void
   onManageOrgBack: () => void
   onApproveMember: (email: string) => void
   onRemoveMember: (email: string) => void
@@ -195,7 +197,6 @@ export function renderApp(
     root.appendChild(
       renderLibrary(AIRE_LIBRARY, tab, tabState.allButtons, {
         onAdd: context.onLibraryAdd,
-        onAddAll: context.onLibraryAddAll,
         onWriteOwn: context.onWriteOwnTool,
         onDone: context.onLibraryDone,
       }),
@@ -235,6 +236,8 @@ export function renderApp(
         onOpenManageOrg: context.onOpenManageOrg,
         onLeaveOrg: context.onLeaveOrg,
         onAcceptInvite: context.onAcceptInvite,
+        shareUsage: context.shareUsage,
+        onShareUsageChange: context.onShareUsageChange,
         onCreateOrg: context.onOpenCreateOrg,
       }),
     )
@@ -389,7 +392,7 @@ export function renderApp(
   if (visibleButtons.length === 0) {
     const empty = document.createElement('p')
     empty.className = 'empty-state'
-    empty.textContent = hasTabs ? 'No prompts in this tab yet. Write your own, or add ready-made ones for sales, customer service, marketing and more.' : 'No prompts yet.'
+    empty.textContent = hasTabs ? 'No prompts in this tab yet.' : 'No prompts yet.'
     panel.appendChild(empty)
   } else {
   const list = document.createElement('ul')
@@ -429,7 +432,7 @@ export function renderApp(
     const card = document.createElement('div')
     card.className = 'org-pending-banner org-invite'
     const text = document.createElement('p')
-    text.textContent = `${inviteText(orgSession.org.name, orgSession.invitedBy)} Joining shares its prompts with you, and your usage with its admins.`
+    text.textContent = `${inviteText(orgSession.org.name, orgSession.invitedBy)} Joining shares its prompts with you. ${USAGE_SHARING_NOTICE}`
     card.appendChild(text)
     const actions = document.createElement('div')
     actions.className = 'org-invite-actions'

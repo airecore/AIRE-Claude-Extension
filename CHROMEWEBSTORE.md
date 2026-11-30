@@ -1,6 +1,6 @@
 # Store Listing — AI Ready Tools Extension (Chrome Web Store and Edge Add-ons)
 
-> Last Updated: 2026-11-21. Everything the Chrome Developer Dashboard asks
+> Last Updated: 2026-11-30. Everything the Chrome Developer Dashboard asks
 > for, ready to copy-paste. Items marked **NEEDED** come from the company
 > owner; see [Before launch](README.md#before-launch--what-is-still-needed) in the README.
 
@@ -39,7 +39,7 @@ HOW TO USE IT
 3. Click the prompt any time to put its text in the chat box. Review it, then send.
 
 PRIVACY
-Your own prompts never leave your browser. If you sign in for team features, your email, membership, usage percentages and shared-prompt run counts are stored so your organisation's admins can see them; leaving the organisation deletes that data. The extension never reads or stores your AI conversations. Full details in the privacy policy.
+Your own prompts never leave your browser. If you sign in for team features, your email, membership, usage percentages and shared-prompt run counts are stored so your organisation's admins can see them; members can switch off usage sharing in Settings, and leaving the organisation deletes that data. The extension never reads or stores your AI conversations. Full details in the privacy policy.
 
 AI Ready Tools Extension is made by AIRE (getaiready.now). It is not affiliated with or endorsed by Anthropic, OpenAI, Microsoft or Google. Claude, ChatGPT, Copilot and Gemini are trademarks of their owners.
 ```
@@ -101,7 +101,7 @@ licensed font is swapped in.
 | Personal communications | No | | | |
 | Location | No (IP address used only for 1-day rate limiting) | | | |
 | Web history | No | | | |
-| User activity | Yes (count of shared-prompt sends; Claude and Gemini usage percentages) | Yes, when signed in and an active member | Admin analytics for the organisation | No |
+| User activity | Yes (count of shared-prompt sends; Claude and Gemini usage percentages) | Yes, when signed in and an active member who has not switched sharing off (told before joining; switch in Settings) | Admin analytics for the organisation | No |
 | Website content | No (conversation content is never read or sent) | | | |
 
 ### Data Use Certification

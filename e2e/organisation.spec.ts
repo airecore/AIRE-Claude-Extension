@@ -51,7 +51,7 @@ test('signing in as a director shows shared prompts, roster, and analytics', asy
 
   // The main list's Team section shows the shared prompt too.
   await page.getByRole('button', { name: 'Back to prompts' }).click()
-  await expect(page.getByText('Acme Inc')).toBeVisible()
+  await expect(page.getByText('Acme Inc', { exact: true })).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: 'Shared prompt' })).toBeVisible()
 
   // Manage Organisation: roster (including the pending member), the
@@ -142,6 +142,7 @@ test('an invited person sees who invited them and can accept, landing as a membe
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByText('director@acme.test invited you to join Acme Inc.')).toBeVisible()
+  await expect(page.locator('.settings-hint').getByText(/percentages only, never your chats/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Accept invite' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Decline' })).toBeVisible()
 
@@ -247,4 +248,25 @@ test('a failed save keeps the shared prompt form filled in', async ({ context })
   await expect(page.getByText(/Something went wrong adding that prompt/)).toBeVisible()
   await expect(form.getByLabel('Name')).toHaveValue('Keep me')
   await expect(form.getByLabel('Prompt text')).toHaveValue('Still here after a failed save')
+})
+
+test('joining says usage is shared with admins, and a member can turn that off', async ({ context }) => {
+  const page = await openMockedSidepanel(context, {
+    email: 'member@acme.test',
+    orgSession: { state: 'active', org: { id: 'org-1', name: 'Acme Inc' }, role: 'member' },
+  })
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  const toggle = page.getByRole('checkbox', { name: 'Share my usage with admins' })
+  await expect(toggle).toBeChecked()
+  await expect(page.getByText(/percentages only, never your chats/)).toBeVisible()
+
+  await toggle.uncheck()
+  await expect(page.locator('#live-status')).toHaveText('Your usage is no longer shared.')
+  expect(await page.evaluate(() => chrome.storage.local.get('aire.shareUsage'))).toEqual({ 'aire.shareUsage': false })
+
+  // The choice sticks after the panel reopens.
+  await page.reload()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Share my usage with admins' })).not.toBeChecked()
 })
