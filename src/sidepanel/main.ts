@@ -63,6 +63,9 @@ import { clearPromptDraft, type ManageOrgState } from './ManageOrganisation'
 import { TEAM_RUN_KEY } from './TeamSection'
 import { isUsageSharingOn, setUsageSharing } from '../shared/usage-sharing'
 import { reportUsage, fetchOrgUsage, type OrgUsageSnapshot } from '../shared/usage-report'
+import { createRoomController, ROOM_RUN_KEY } from './room-controller'
+import { renderProjector } from './RoomViews'
+import { fetchHostedRoom } from '../shared/rooms'
 
 // First, so errors anywhere below are captured in the tester build.
 installQaCapture('sidepanel')
@@ -355,9 +358,84 @@ function restoreTyping(root: HTMLElement, snap: TypingSnapshot | null): void {
   try { el.setSelectionRange(snap.start, snap.end) } catch { /* email inputs don't support selection */ }
 }
 
+/**
+ * Types a shared prompt (team or training room) into the chat tab. Errors
+ * show under that section (runState[key]); onSent fires when the person
+ * actually sends it.
+ */
+async function insertSharedPrompt(
+  key: string,
+  prompt: { name: string; promptText: string; type: 'prompt' | 'skill' },
+  onSent: () => void,
+  onInserted?: () => void,
+): Promise<void> {
+  const alreadyRunning = [...runState.values()].some((state) => state.isRunning)
+  if (alreadyRunning) return
+  clearRunErrors()
+  runState.set(key, { isRunning: true, error: null })
+  // Shown under the section (not just to screen readers), like a personal
+  // button's inline error.
+  const fail = (message: string) => {
+    announce(message)
+    runState.set(key, { isRunning: false, error: message })
+  }
+  try {
+    const tab = await targetChatTab()
+    if (!tab?.id || !siteForUrl(tab.url)) {
+      fail(OPEN_A_CHAT_SITE)
+      return
+    }
+    const runToken = crypto.randomUUID()
+    const request: InsertPromptRequest = { type: 'INSERT_PROMPT', prompt: prompt.promptText, runToken }
+    const sent = await sendToChatTab(tab.id, request)
+    if (!sent.ok) {
+      fail(RELOAD_THE_PAGE)
+      return
+    }
+    const response = sent.response
+    if (response.ok) {
+      announce(`Inserted ${prompt.name}.`)
+      onInserted?.()
+      registerPendingRun(runToken, onSent)
+    } else {
+      console.warn('[Claude Tools] shared prompt run failed', response.error, response.message)
+      fail(response.message)
+    }
+  } catch (error) {
+    console.error('[Claude Tools] unexpected error running a shared prompt', error)
+    fail('Something went wrong running that prompt. Check the console for details.')
+  } finally {
+    if (runState.get(key)?.isRunning) runState.delete(key)
+    if (view.mode === 'list') await refresh(root)
+  }
+}
+
+let latestButtons: Button[] = []
+
+const rooms = createRoomController({
+  getToken: () => authAdapter.getValidToken(),
+  getSession: () => session,
+  toolService,
+  insert: (key, prompt, onSent) => insertSharedPrompt(key, prompt, onSent, () => qaTrack('room_prompt_run')),
+  runError: () => runState.get(ROOM_RUN_KEY)?.error ?? null,
+  announce,
+  track: (name) => qaTrack(name),
+  redraw: () => refresh(root),
+  getMode: () => view.mode,
+  setMode: (mode) => {
+    view = { mode }
+  },
+  showTab: (tabId) => {
+    activeTabId = tabId
+    void setActiveTab(tabId)
+  },
+  allButtons: () => latestButtons,
+})
+
 async function refresh(root: HTMLElement): Promise<void> {
   try {
     const buttons = await toolService.listButtons()
+    latestButtons = buttons
     tabs = await toolService.listTabs()
     buttonUsage = await getButtonUsage()
     void pruneButtonUsage(buttons.map((b) => b.id))
@@ -759,6 +837,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           announce(`Signed in as ${result.email}`)
           await refresh(root)
           void resolveOrgSession(root)
+          void rooms.refreshHosted().then(() => refresh(root))
         } else {
           qaTrack('sign_in_failed')
           announce('Sign in was not completed.')
@@ -776,7 +855,8 @@ async function refresh(root: HTMLElement): Promise<void> {
         stopUsageReportTimer()
         orgSession = null
         teamPrompts = { orgName: null, tabs: [], prompts: [] }
-        if (view.mode === 'org-onboarding') view = { mode: 'list' }
+        rooms.onSignedOut()
+        if (view.mode === 'org-onboarding' || view.mode === 'room-host') view = { mode: 'list' }
         await refresh(root)
       },
       onOpenCreateOrg: () => {
@@ -1076,61 +1156,23 @@ async function refresh(root: HTMLElement): Promise<void> {
         view = { mode: 'settings' }
         void refresh(root)
       },
+      room: rooms.view(),
+      onOpenRoomHost: () => {
+        view = { mode: 'room-host' }
+        void refresh(root)
+        void rooms.refreshHosted().then(() => refresh(root))
+      },
       onSelectTeamTab: (tabId: string) => {
         teamActiveTabId = tabId
         void refresh(root)
       },
       onRunTeamPrompt: async (prompt: OrgPrompt) => {
-        const alreadyRunning = [...runState.values()].some((state) => state.isRunning)
-        if (alreadyRunning) return
-        clearRunErrors()
-        runState.set(TEAM_RUN_KEY, { isRunning: true, error: null })
-        // Shown under the Team list (not just to screen readers), like a
-        // personal button's inline error.
-        const fail = (message: string) => {
-          announce(message)
-          runState.set(TEAM_RUN_KEY, { isRunning: false, error: message })
-        }
-        try {
-          try {
-            const tab = await targetChatTab()
-            if (!tab?.id || !siteForUrl(tab.url)) {
-              fail(OPEN_A_CHAT_SITE)
-              return
-            }
-            const runToken = crypto.randomUUID()
-            const request: InsertPromptRequest = {
-              type: 'INSERT_PROMPT',
-              prompt: prompt.promptText,
-              runToken,
-            }
-            const sent = await sendToChatTab(tab.id, request)
-            if (!sent.ok) {
-              fail(RELOAD_THE_PAGE)
-              return
-            }
-            const response = sent.response
-            if (response.ok) {
-              announce(`Inserted ${prompt.name}.`)
-              qaTrack('team_prompt_run', { type: prompt.type })
-              registerPendingRun(runToken, () => {
-                qaTrack('team_prompt_sent', { type: prompt.type })
-                void authAdapter.getValidToken().then((token) => {
-                  if (token) void reportPromptRun(token, prompt.id)
-                })
-              })
-            } else {
-              console.warn('[Claude Tools] team prompt run failed', response.error, response.message)
-              fail(response.message)
-            }
-          } catch (error) {
-            console.error('[Claude Tools] unexpected error running team prompt', error)
-            fail('Something went wrong running that prompt. Check the console for details.')
-          }
-        } finally {
-          if (runState.get(TEAM_RUN_KEY)?.isRunning) runState.delete(TEAM_RUN_KEY)
-          if (view.mode === 'list') await refresh(root)
-        }
+        await insertSharedPrompt(TEAM_RUN_KEY, prompt, () => {
+          qaTrack('team_prompt_sent', { type: prompt.type })
+          void authAdapter.getValidToken().then((token) => {
+            if (token) void reportPromptRun(token, prompt.id)
+          })
+        }, () => qaTrack('team_prompt_run', { type: prompt.type }))
       },
       },
       QA_ENABLED ? { buildLabel: QA_BUILD_LABEL, feedback: feedbackState } : null,
@@ -1156,13 +1198,44 @@ async function refresh(root: HTMLElement): Promise<void> {
   }
 }
 
+/** The projector window: the room code, big, for the screen at the front. */
+async function startProjector(): Promise<void> {
+  document.body.classList.add('projector-body')
+  document.title = 'Training room code'
+  let state: 'loading' | 'ready' | 'ended' | 'error' = 'loading'
+  let hosted: Awaited<ReturnType<typeof fetchHostedRoom>> | null = null
+  const draw = () => {
+    root.replaceChildren(renderProjector(hosted?.ok ? hosted.value : null, state))
+  }
+  const tick = async () => {
+    const token = await authAdapter.getValidToken()
+    if (!token) {
+      state = 'ended'
+      return draw()
+    }
+    const result = await fetchHostedRoom(token)
+    if (result.ok) {
+      hosted = result
+      state = result.value ? 'ready' : 'ended'
+    } else if (state !== 'ended') {
+      state = 'error'
+    }
+    draw()
+  }
+  draw()
+  await tick()
+  setInterval(() => void tick(), 5000)
+}
+
 async function start(): Promise<void> {
   // Lets captureTyping skip a form that was just submitted (see above).
+  if (new URLSearchParams(location.search).has('projector')) return startProjector()
   root.addEventListener('submit', (e) => { (e.target as HTMLFormElement).dataset.submitted = '1' }, true)
   session = await authAdapter.getCurrentSession()
   qaTrack('panel_opened', { signedIn: session !== null })
   await refresh(root)
   if (session) void resolveOrgSession(root)
+  void rooms.start().then(() => refresh(root))
   startQaFlushing()
   void flushQa()
 }

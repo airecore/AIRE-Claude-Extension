@@ -28,6 +28,8 @@ export interface SettingsPanelContext {
   onShareUsageChange: (on: boolean) => void
   /** Opens the optional "Create an organisation" form. */
   onCreateOrg?: () => void
+  /** Start or open a training room (signed in only). */
+  onOpenRoomHost?: () => void
   /** Tester build only: the feedback entry point and build label. */
   qa?: { buildLabel: string; onOpenFeedback: () => void } | null
 }
@@ -45,6 +47,7 @@ const HELP_STEPS = [
   'Click a prompt to type it into the chat box. Check it, then press Send. The extension never sends a message for you.',
   'Skills (prompts starting with /) are a Claude feature. On other sites they are typed in as plain text.',
   'Click Add prompt to choose from the AIRE library or to write your own.',
+  'In a class, click Join room and enter your trainer’s code to get the prompts they send.',
   'Click + New to add a tab. Double-click a tab to rename it. Use the ⋯ menu to move or delete it.',
   'Use Export prompts to keep a backup of your prompts.',
 ]
@@ -198,6 +201,22 @@ function renderAccount(context: SettingsPanelContext): HTMLElement {
   return section
 }
 
+/** Trainers only (signed in): start a room, or reopen the live one. */
+function renderTrainingRooms(onOpen: () => void): HTMLElement {
+  const { section, body } = card('settings-rooms', 'Training rooms')
+  body.appendChild(
+    el(
+      'p',
+      'settings-hint',
+      'Run a class: people join with a code and their name, and prompts you send appear in their sidebar.',
+    ),
+  )
+  const actions = el('div', 'settings-actions')
+  actions.appendChild(actionButton('Start a training room', onOpen))
+  body.appendChild(actions)
+  return section
+}
+
 function renderBackup(context: SettingsPanelContext): HTMLElement {
   const { section, body } = card('settings-backup', 'Your prompts')
 
@@ -258,7 +277,7 @@ function renderHelp(): HTMLElement {
   const text = el('span', 'settings-row-text')
   text.append(
     el('span', 'settings-row-title', 'How to use the extension'),
-    el('span', 'settings-hint', 'Five steps to get started.'),
+    el('span', 'settings-hint', `${HELP_STEPS.length} steps to get started.`),
   )
   const chevron = el('span', 'settings-guide-chevron gi', '›')
   chevron.setAttribute('aria-hidden', 'true')
@@ -309,6 +328,7 @@ export function renderSettingsPanel(context: SettingsPanelContext): HTMLElement 
 
   container.appendChild(el('h2', 'settings-heading', 'Settings'))
   container.appendChild(renderAccount(context))
+  if (context.session && context.onOpenRoomHost) container.appendChild(renderTrainingRooms(context.onOpenRoomHost))
   container.appendChild(renderBackup(context))
   if (QA_ENABLED && context.qa) container.appendChild(renderTesterCard(context.qa))
   container.appendChild(renderHelp())

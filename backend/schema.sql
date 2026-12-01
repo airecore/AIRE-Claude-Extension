@@ -397,3 +397,71 @@ begin
     raise notice 'QA tables granted to %', r.grantee;
   end loop;
 end $$;
+
+-- ===========================================================================
+-- Training rooms. A trainer (any signed-in account) starts a short-lived
+-- room; attendees join with its code and a display name only (no account,
+-- no email), and the trainer sends prompts to everyone in the room.
+--
+-- Not organisation data, so no RLS (like rate_limits): the API scopes every
+-- query by the room the caller hosts or the attendee token they hold.
+-- Attendee tokens are stored only as SHA-256 hashes. Rooms close 24 hours
+-- after they start (or when the trainer ends them) and are deleted, with
+-- their members and prompts, 7 days after that.
+--
+-- Migrating in place: just run this block.
+-- ===========================================================================
+
+create table if not exists rooms (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  name text not null,
+  host_email text not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  ended_at timestamptz
+);
+
+create index if not exists rooms_host_idx on rooms (lower(host_email), created_at desc);
+
+create table if not exists room_members (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references rooms(id) on delete cascade,
+  display_name text not null,
+  token_hash text not null unique,
+  joined_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+create index if not exists room_members_room_idx on room_members (room_id);
+
+create table if not exists room_prompts (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references rooms(id) on delete cascade,
+  name text not null,
+  prompt_text text not null,
+  type text not null check (type in ('prompt', 'skill')),
+  sent_at timestamptz not null default now()
+);
+
+create index if not exists room_prompts_room_idx on room_prompts (room_id, sent_at);
+
+-- One row per attendee who used a prompt: "used by 12 of 15".
+create table if not exists room_prompt_runs (
+  prompt_id uuid not null references room_prompts(id) on delete cascade,
+  member_id uuid not null references room_members(id) on delete cascade,
+  primary key (prompt_id, member_id)
+);
+
+do $$
+declare r record;
+begin
+  for r in
+    select distinct grantee from information_schema.role_table_grants
+    where table_schema = 'public' and table_name = 'rate_limits' and privilege_type = 'INSERT'
+      and grantee not in (current_user, 'PUBLIC')
+  loop
+    execute format('grant select, insert, update, delete on rooms, room_members, room_prompts, room_prompt_runs to %I', r.grantee);
+    raise notice 'Room tables granted to %', r.grantee;
+  end loop;
+end $$;

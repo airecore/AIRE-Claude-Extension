@@ -18,6 +18,8 @@ import type { OrgPrompt, OrgPromptsResult } from '../shared/org-prompts'
 import type { OrgSessionState } from '../shared/org-session'
 import type { ProviderId } from '../shared/auth/providers'
 import { USAGE_SHARING_NOTICE } from '../shared/usage-sharing'
+import { renderHostRoom, renderJoinRoom, renderRoomSection } from './RoomViews'
+import type { RoomView } from './room-controller'
 
 export type View =
   | { mode: 'list' }
@@ -27,6 +29,8 @@ export type View =
   | { mode: 'manage-org' }
   | { mode: 'library' }
   | { mode: 'feedback' }
+  | { mode: 'room-join' }
+  | { mode: 'room-host' }
 
 /** Tester-build state. Absent in the Chrome Web Store build, which then
  * renders no feedback entry point at all. */
@@ -123,6 +127,9 @@ export interface RenderContext {
   onFeedbackSubmit: (input: FeedbackInput) => void
   onFeedbackSendAnother: () => void
   onFeedbackBack: () => void
+  /** Training rooms (room-controller.ts). */
+  room: RoomView
+  onOpenRoomHost: () => void
 }
 
 export function withMovedId(
@@ -218,6 +225,16 @@ export function renderApp(
     return
   }
 
+  if (view.mode === 'room-join') {
+    root.appendChild(renderJoinRoom(context.room.join))
+    return
+  }
+
+  if (view.mode === 'room-host') {
+    root.appendChild(renderHostRoom(context.room.host))
+    return
+  }
+
   if (view.mode === 'settings') {
     root.appendChild(
       renderSettingsPanel({
@@ -239,6 +256,7 @@ export function renderApp(
         shareUsage: context.shareUsage,
         onShareUsageChange: context.onShareUsageChange,
         onCreateOrg: context.onOpenCreateOrg,
+        onOpenRoomHost: context.onOpenRoomHost,
       }),
     )
     return
@@ -286,7 +304,21 @@ export function renderApp(
   settingsButton.className = 'icon-button settings-button'
   settingsButton.innerHTML = '<span class="gi" aria-hidden="true">⚙</span> Settings'
   settingsButton.addEventListener('click', context.onOpenSettings)
-  appHeader.appendChild(settingsButton)
+  const headerActions = document.createElement('div')
+  headerActions.className = 'app-header-actions'
+  if (context.room.header) {
+    const roomButton = document.createElement('button')
+    roomButton.type = 'button'
+    roomButton.className = 'icon-button settings-button room-header-button'
+    roomButton.textContent = context.room.header.label
+    roomButton.addEventListener('click', context.room.header.onClick)
+    headerActions.appendChild(roomButton)
+  }
+  headerActions.appendChild(settingsButton)
+  appHeader.appendChild(headerActions)
+
+  // A training room sits above your own prompts while you are in one.
+  if (context.room.section) root.appendChild(renderRoomSection(context.room.section.joined, context.room.section))
 
   const hasTabs = tabState.tabs.length > 0
   const activeTab = tabState.tabs.find((t) => t.id === tabState.activeTabId) ?? null

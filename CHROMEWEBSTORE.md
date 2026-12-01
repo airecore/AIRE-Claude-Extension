@@ -30,6 +30,10 @@ Admins publish shared prompts in tabs such as Sales and Support, and every membe
 Invite teammates by email. Nobody joins a team without accepting the invite, and colleagues at your company's email domain can ask to join for an admin to approve.
 Admins see which shared prompts get used and each member's Claude and Gemini usage levels, to keep the library useful and spot when the team is close to its limits.
 
+TRAINING ROOMS
+In a class, the trainer shows a room code. Click Join room, enter the code and your name (no account needed), and every prompt the trainer sends appears at the top of your sidebar, ready to use on whichever AI site you prefer. Keep the prompts afterwards with one click.
+Trainers sign in, start a room, show its code full-screen on the projector, and see who has joined and how many people have used each prompt. Rooms close after 24 hours.
+
 YOUR USAGE AT A GLANCE
 A small usage box in the site's own sidebar shows how much of your plan you have used: session and weekly limits on Claude, current and weekly limits on Gemini, and uses left per feature (such as deep research and images) on ChatGPT. It is read from your own account in your browser and styled to match each site. Copilot does not show usage, so it has no box.
 
@@ -39,7 +43,7 @@ HOW TO USE IT
 3. Click the prompt any time to put its text in the chat box. Review it, then send.
 
 PRIVACY
-Your own prompts never leave your browser. If you sign in for team features, your email, membership, usage percentages and shared-prompt run counts are stored so your organisation's admins can see them; members can switch off usage sharing in Settings, and leaving the organisation deletes that data. The extension never reads or stores your AI conversations. Full details in the privacy policy.
+Your own prompts never leave your browser. If you sign in for team features, your email, membership, usage percentages and shared-prompt run counts are stored so your organisation's admins can see them; members can switch off usage sharing in Settings, and leaving the organisation deletes that data. In a training room, the trainer sees only the name you enter and which room prompts you use; rooms are deleted a week after they close. The extension never reads or stores your AI conversations. Full details in the privacy policy.
 
 AI Ready Tools Extension is made by AIRE (getaiready.now). It is not affiliated with or endorsed by Anthropic, OpenAI, Microsoft or Google. Claude, ChatGPT, Copilot and Gemini are trademarks of their owners.
 ```
@@ -90,18 +94,18 @@ licensed font is swapped in.
 
 ### Data Collection
 
-**Does the extension collect user data?** Yes — only when the user signs in for team features.
+**Does the extension collect user data?** Yes — only when the user signs in for team features, or joins a training room.
 
 | Data Type | Collected? | Transmitted Off-Device? | Purpose | Shared with Third Parties? |
 |-----------|-----------|------------------------|---------|---------------------------|
-| Personally identifiable info | Yes (email address) | Yes, when signed in | Identify the user, organisation membership, invites | Service providers only (Clerk, Vercel, Neon) |
+| Personally identifiable info | Yes (email address; in a training room, the display name the attendee types) | Yes, when signed in, or when joining a training room (the name only) | Identify the user, organisation membership, invites; show a trainer who has joined their room | Service providers only (Clerk, Vercel, Neon) |
 | Health info | No | | | |
 | Financial info | No | | | |
 | Authentication info | Yes (sign-in session token; on ChatGPT, the user's own ChatGPT session is read in the browser) | Our session token: stored locally and sent to our server to authenticate requests. The ChatGPT session: used only in the browser to ask ChatGPT for the user's own usage, the same call ChatGPT's page makes; never stored or sent to us | Keep the user signed in; show ChatGPT usage | No |
 | Personal communications | No | | | |
 | Location | No (IP address used only for 1-day rate limiting) | | | |
 | Web history | No | | | |
-| User activity | Yes (count of shared-prompt sends; Claude and Gemini usage percentages) | Yes, when signed in and an active member who has not switched sharing off (told before joining; switch in Settings) | Admin analytics for the organisation | No |
+| User activity | Yes (count of shared-prompt sends; Claude and Gemini usage percentages; in a training room, which room prompts the attendee used and when their sidebar last checked in) | Yes, when signed in and an active member who has not switched sharing off (told before joining; switch in Settings) | Admin analytics for the organisation | No |
 | Website content | No (conversation content is never read or sent) | | | |
 
 ### Data Use Certification
@@ -134,7 +138,7 @@ rollout, or Unlisted (anyone with the link). Public later if wanted.
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.0.0 | 2026-11-21 | First store release: personal prompt library for Claude, ChatGPT, Copilot and Gemini, team prompt sharing with invites, admin analytics. | Draft |
+| 1.0.0 | 2026-12-01 | First store release: personal prompt library for Claude, ChatGPT, Copilot and Gemini, team prompt sharing with invites, admin analytics, training rooms. | Draft |
 
 ## Review Notes
 
@@ -152,6 +156,7 @@ No account is needed for the main feature.
 3. Click "+ Add prompt", pick any prompt from the library, then click Run. The text appears in the site's chat box. Nothing is sent: press Send yourself.
 4. The "Usage" box in the site's left sidebar shows your own usage on Claude, ChatGPT and Gemini (on Gemini, open Settings > Usage limits once first).
 Team features (optional): Settings > Sign in with the test account below, using the emailed code.
+Training rooms (optional): signed in, open Settings > Start a training room, name it and click Start room. In a second browser profile (no account needed), click Join room and enter the code shown, with any name. Prompts sent from the first profile appear in the second within a few seconds.
 Test account: NEEDED (a reviewer login on the production sign-in)
 ```
 

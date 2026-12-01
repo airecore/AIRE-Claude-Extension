@@ -58,6 +58,9 @@ the team automatically.
   **Sort by most used**.
 - Settings → **Export prompts** and **Import prompts**.
 - If you're in an organisation, try the shared Team prompts too.
+- **Training rooms:** signed in, Settings → **Start a training room**. In
+  another browser profile, **Join room** with the code and any name, then
+  send prompts from the first and watch them arrive in the second.
 
 Try to break it: odd inputs, lots of buttons, quick clicking, reloading
 pages.
@@ -312,6 +315,30 @@ organisation. The comment at the top of the file says which value to
 fill in before running it in the Neon SQL Editor.
 
 ---
+
+## Training rooms
+
+For live classes. A trainer (any signed-in account) starts a room from
+Settings → **Start a training room**, or **Join room** → *Start a training
+room*. The room gets a code like `AIRE-7K2QX`.
+
+- **Show code on projector** opens a separate window with the code in
+  large type and a live count of who has joined. **Copy join link** gives
+  a link to a page (`/join.html?code=…`) with the code and the steps.
+- **Attendees need no account.** They click **Join room**, type the code
+  and a name. Signed-in people join the same way (their name is filled in
+  from their account); their email and usage are never shared with the
+  trainer.
+- Prompts the trainer sends appear at the top of every attendee's sidebar
+  within about 5 seconds, marked **New** until used. The trainer sees
+  who is here and "Used by 12 of 15" for each prompt, and can remove a
+  prompt or a person.
+- Attendees can **Keep these prompts** (copied into a tab of their own)
+  and **Leave room**. A room closes after 24 hours or when the trainer
+  clicks **End room**, and is deleted a week after that.
+- Code: `backend/api/rooms.ts` (trainer), `backend/api/room.ts`
+  (attendee), `src/shared/rooms.ts`, `src/sidepanel/room-controller.ts`
+  and `RoomViews.ts`. Tables are at the end of `backend/schema.sql`.
 
 ## Organisations
 

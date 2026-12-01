@@ -1908,3 +1908,254 @@ select {
   accent-color: var(--accent);
   cursor: pointer;
 }
+
+/* --- Training rooms -------------------------------------------------- */
+
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The room you're in: above your own prompts, tinted with the accent so
+   it reads as live and separate from them. */
+.room-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  background: var(--accent-tint);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.room-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-section-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.room-section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.room-code-chip {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.room-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.room-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.room-new-badge {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-text-on);
+  background: var(--accent-solid);
+  border-radius: var(--radius-pill);
+}
+
+/* A prompt the trainer just sent glows once so people spot it. */
+.room-row-arrived {
+  animation: room-arrived 1.6s ease-out 1;
+}
+
+@keyframes room-arrived {
+  from {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+  to {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-row-arrived {
+    animation: none;
+    outline: 2px solid var(--accent);
+  }
+}
+
+.room-section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: -6px;
+}
+
+.room-panel .edit-form {
+  margin-top: 4px;
+}
+
+.room-code-input {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.room-host-link {
+  margin-top: 12px;
+}
+
+.room-host-link .folder-link {
+  padding: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.room-start,
+.room-live {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.room-host-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.room-host-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.room-code {
+  margin: 2px 0;
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+}
+
+.room-send {
+  margin-top: 4px;
+}
+
+.room-presence.is-present {
+  color: var(--success);
+}
+
+.room-end {
+  margin-top: 8px;
+}
+
+.settings-action-button.settings-action-danger {
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.settings-action-button.settings-action-danger:hover:not(:disabled) {
+  background: var(--danger-hover-bg);
+}
+
+/* --- Projector window: the code, readable from the back of the room. --- */
+
+body.projector-body {
+  padding: 0;
+  background: #16130f;
+  color: #f2efe9;
+}
+
+.projector {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  padding: 5vh 6vw;
+  text-align: center;
+}
+
+.projector-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(14px, 2.2vw, 28px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8b7fd4;
+}
+
+.projector-title {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 72px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.projector-steps {
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+  font-size: clamp(16px, 2.4vw, 32px);
+  color: #bdb6ac;
+  line-height: 1.5;
+}
+
+.projector-code {
+  margin: 1vh 0;
+  padding: 2vh 4vw;
+  font-family: var(--font-mono);
+  font-size: clamp(48px, 12vw, 200px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: #f2efe9;
+  background: #1e1a16;
+  border: 2px solid #8b7fd4;
+  border-radius: 24px;
+}
+
+.projector-link,
+.projector-count,
+.projector-status {
+  margin: 0;
+  font-size: clamp(14px, 2vw, 26px);
+  color: #bdb6ac;
+}
+
+.projector-count {
+  font-weight: 700;
+  color: #f2efe9;
+}

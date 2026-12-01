@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { BrowserContext, Page } from '@playwright/test'
 import { test, expect, EXTENSION_ID } from './fixtures'
-import { mockClerkAndBackend, type OrgScenario } from './mock-backend'
+import { mockClerkAndBackend, MOCK_ROOM_CODE, type OrgScenario } from './mock-backend'
 import { QA_EVENTS, type QaEventName } from '../src/shared/qa/events'
 import { API_BASE_URL } from '../src/shared/api-base'
 
@@ -40,6 +40,8 @@ const ADMIN: QaEventName[] = [
 ]
 const MEMBERSHIP: QaEventName[] = ['invite_accepted', 'org_left', 'org_onboarding_submitted']
 const SIGN_IN_CANCELLED: QaEventName[] = ['sign_in_failed']
+const ROOM_TRAINER: QaEventName[] = ['room_started', 'room_prompt_pushed', 'room_projector_opened', 'room_ended']
+const ROOM_ATTENDEE: QaEventName[] = ['room_joined', 'room_prompt_run', 'room_prompts_kept', 'room_left']
 
 /** Every QA event this context produced: still queued, or already sent. */
 async function emitted(page: Page, scenario?: OrgScenario): Promise<Set<string>> {
@@ -334,7 +336,67 @@ test('tour: a cancelled sign-in is reported as a failed sign-in, not an error', 
   expect(errors).toEqual([])
 })
 
+test('tour: a trainer runs a training room', async ({ context }) => {
+  const scenario: OrgScenario = { email: 'trainer@aire.test', orgSession: { state: 'none' } }
+  const page = await context.newPage()
+  page.on('dialog', (dialog) => void dialog.accept())
+  await mockClerkAndBackend(page, scenario)
+  await page.goto(SIDEPANEL)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'Start a training room' }).click()
+  await page.getByRole('textbox', { name: 'Room name' }).fill('Claude 101')
+  await page.getByRole('button', { name: 'Start room' }).click()
+  await expect(page.getByLabel('Room code A I R E - 7 K 2 Q X')).toBeVisible()
+
+  await page.getByRole('textbox', { name: 'Name' }).fill('Summarise')
+  await page.getByRole('textbox', { name: 'Prompt text' }).fill('Summarise this in three bullets.')
+  await page.getByRole('button', { name: 'Send to room' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Summarise' })).toContainText('Used by 0 of 0')
+
+  // The projector is its own window: it gets the room from the same stand-in server.
+  await context.route(`${API_BASE_URL}/api/rooms`, (route) => route.fulfill({ json: scenario.rooms?.hosted ?? { room: null } }))
+  const projector = context.waitForEvent('page')
+  await page.getByRole('button', { name: 'Show code on projector' }).click()
+  const projectorPage = await projector
+  await expect(projectorPage.locator('.projector-code')).toHaveText(MOCK_ROOM_CODE)
+  await expect(projectorPage.getByText('0 people joined')).toBeVisible()
+  await projectorPage.close()
+
+  await page.getByRole('button', { name: 'End room' }).click()
+  await expect(page.getByRole('button', { name: 'Start room' })).toBeVisible()
+  await expectEvents(page, ROOM_TRAINER, scenario)
+})
+
+test('tour: an attendee joins a training room with just a name', async ({ context }) => {
+  const scenario: OrgScenario = {
+    email: 'unused@aire.test',
+    orgSession: { state: 'none' },
+    rooms: {
+      attendee: {
+        room: { code: MOCK_ROOM_CODE, name: 'Claude 101', live: true, expiresAt: new Date(Date.now() + 864e5).toISOString() },
+        you: { id: 'm1', name: '' },
+        prompts: [{ id: 'rp1', name: 'Room prompt', promptText: 'From the trainer.', type: 'prompt', sentAt: new Date().toISOString(), used: false }],
+      },
+    },
+  }
+  const { panel, claude } = await openWithClaude(context, scenario)
+  await panel.getByRole('button', { name: 'Join room' }).click()
+  await panel.getByRole('textbox', { name: 'Room code' }).fill('7k2qx')
+  await panel.getByRole('textbox', { name: 'Your name' }).fill('Sam')
+  await panel.getByRole('button', { name: 'Join room' }).click()
+  await panel.getByRole('button', { name: 'Run Room prompt (new)' }).click()
+  await sendInClaude(claude, 'From the trainer.')
+  await expect.poll(() => scenario.rooms?.posts?.some((p) => p.action === 'run' && p.promptId === 'rp1')).toBe(true)
+
+  await panel.getByRole('button', { name: /Keep these 1 prompt/ }).click()
+  await expect(panel.getByRole('tab', { name: /Claude 101/ })).toBeVisible()
+  await panel.getByRole('button', { name: 'Leave room' }).click()
+  await expect(panel.locator('.room-section')).toHaveCount(0)
+  await expectEvents(panel, ROOM_ATTENDEE, scenario)
+})
+
 test('the tours cover every feature the QA dashboard tracks', () => {
-  const covered = new Set([...PERSONAL, ...ADMIN, ...MEMBERSHIP, ...SIGN_IN_CANCELLED])
+  const covered = new Set([...PERSONAL, ...ADMIN, ...MEMBERSHIP, ...SIGN_IN_CANCELLED, ...ROOM_TRAINER, ...ROOM_ATTENDEE])
   expect(QA_EVENTS.filter((name) => !covered.has(name))).toEqual([])
 })
