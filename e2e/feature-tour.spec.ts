@@ -79,6 +79,11 @@ async function uploadToLiveDashboard(page: Page, scenario?: OrgScenario): Promis
   }
 }
 
+/** Waits until one feature has reported its QA event. */
+async function reported(page: Page, name: QaEventName, scenario?: OrgScenario): Promise<void> {
+  await expect.poll(async () => (await emitted(page, scenario)).has(name), { message: `${name} reported`, timeout: 15000 }).toBe(true)
+}
+
 async function expectEvents(page: Page, names: QaEventName[], scenario?: OrgScenario): Promise<void> {
   // Events are written to storage asynchronously; give them a moment.
   await expect
@@ -245,22 +250,32 @@ test('tour: every admin feature', async ({ context }) => {
   // Members: approve, promote, remove, invite.
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Manage Organisation' }).click()
+  // Each step waits for the one before to finish: every change redraws the
+  // screen, and a click landing mid-redraw on a busy machine can be lost.
   await row(page, 'wants@acme.test').getByRole('button', { name: 'Approve' }).click()
+  await reported(page, 'member_approved', scenario)
   await row(page, 'member@acme.test').getByRole('button', { name: 'Make admin' }).click()
+  await reported(page, 'member_role_changed', scenario)
   await row(page, 'leaving@acme.test').getByRole('button', { name: 'Remove', exact: true }).click()
+  await reported(page, 'member_removed', scenario)
   await page.getByPlaceholder('teammate@company.com').fill('new@acme.test')
   await page.getByRole('button', { name: 'Invite' }).click()
+  await reported(page, 'member_invited', scenario)
 
   // Shared tabs: add, rename, reorder, delete.
   await page.getByPlaceholder('New shared tab name').fill('Marketing')
   await page.getByRole('button', { name: 'Add tab' }).click()
+  await reported(page, 'org_tab_created', scenario)
   await page.getByRole('button', { name: 'Rename Sales' }).click()
   const nameInput = page.getByRole('textbox', { name: /Name for Sales/ })
   await nameInput.fill('Sales team')
   await nameInput.press('Enter')
+  await reported(page, 'org_tab_renamed', scenario)
   await page.getByRole('button', { name: /^Reorder General/ }).focus()
   await page.keyboard.press('ArrowDown')
+  await reported(page, 'org_tabs_reordered', scenario)
   await page.getByRole('button', { name: 'Delete Sales', exact: true }).click()
+  await reported(page, 'org_tab_deleted', scenario)
 
   // Shared prompts: add, edit, delete.
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add prompt', exact: true }) })

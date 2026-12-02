@@ -232,6 +232,7 @@ function renderSharedTabs(state: ManageOrgState, context: ManageOrganisationCont
       chip.textContent = joinTabLabel(tab.emoji, tab.name)
       chip.setAttribute('aria-label', `Rename ${tab.name}`)
       chip.addEventListener('click', () => {
+        renamingOrgTab = { id: tab.id, value: joinTabLabel(tab.emoji, tab.name) }
         const input = makeInput()
         chip.replaceWith(input)
         input.focus()
@@ -244,10 +245,17 @@ function renderSharedTabs(state: ManageOrgState, context: ManageOrganisationCont
       const input = document.createElement('input')
       input.type = 'text'
       input.className = 'tab-manager-name'
-      input.value = joinTabLabel(tab.emoji, tab.name)
+      input.value = renamingOrgTab?.id === tab.id ? renamingOrgTab.value : joinTabLabel(tab.emoji, tab.name)
+      input.addEventListener('input', () => {
+        if (renamingOrgTab?.id === tab.id) renamingOrgTab.value = input.value
+      })
       input.setAttribute('aria-label', `Name for ${tab.name} (start with an emoji to set an icon)`)
 
       function commit(): void {
+        // A redraw replaced this box with a fresh one (which keeps the
+        // rename going): the old one has nothing to commit.
+        if (!input.isConnected) return
+        renamingOrgTab = null
         const { emoji, name } = splitTabLabel(input.value)
         if (name.length === 0 || (name === tab.name && emoji === (tab.emoji ?? null))) {
           // No real change (or emptied out) -- revert to the chip locally;
@@ -258,7 +266,9 @@ function renderSharedTabs(state: ManageOrgState, context: ManageOrganisationCont
         }
         context.onRenameOrgTab(tab.id, name, emoji)
       }
-      input.addEventListener('blur', commit)
+      // Checked a moment later: a redraw removing the box also blurs it,
+      // and that must not end the rename.
+      input.addEventListener('blur', () => setTimeout(commit, 0))
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault()
@@ -272,7 +282,9 @@ function renderSharedTabs(state: ManageOrgState, context: ManageOrganisationCont
       return input
     }
 
-    row.appendChild(makeChip())
+    // A rename in progress survives the screen redrawing in the background
+    // (main.ts puts back what was typed and the focus).
+    row.appendChild(renamingOrgTab?.id === tab.id ? makeInput() : makeChip())
 
     const controls = document.createElement('div')
     controls.className = 'tab-manager-controls'
@@ -639,6 +651,9 @@ function renderUsageSnapshots(state: ManageOrgState): DocumentFragment {
   frag.appendChild(list)
   return frag
 }
+
+/** The shared tab being renamed in place, and what has been typed so far. */
+let renamingOrgTab: { id: string; value: string } | null = null
 
 /** The shared-prompt form's unsaved input, keyed by the prompt being
  * edited ('new' for the add form). Cleared on submit and on Cancel. */

@@ -270,3 +270,30 @@ test('joining says usage is shared with admins, and a member can turn that off',
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.getByRole('checkbox', { name: 'Share my usage with admins' })).not.toBeChecked()
 })
+
+test('renaming a shared tab survives Manage Organisation redrawing in the background', async ({ context }) => {
+  const page = await openMockedSidepanel(context, {
+    email: 'director@acme.test',
+    orgSession: { state: 'active', org: { id: 'org-1', name: 'Acme Inc' }, role: 'director' },
+    orgPrompts: {
+      org: { name: 'Acme Inc' },
+      tabs: [{ id: 'tab-1', name: 'Sales', emoji: null, sort_order: 0 }],
+      prompts: [],
+    },
+    members: [{ email: 'director@acme.test', role: 'director', status: 'active', createdAt: new Date().toISOString() }],
+  })
+  // Analytics arrive late, so the screen redraws mid-rename.
+  await page.route('**/api/org-analytics', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500))
+    await route.fulfill({ json: { topPrompts: [], perMember: [], dailyRuns: [] } })
+  })
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'Manage Organisation' }).click()
+  await page.getByRole('button', { name: 'Rename Sales' }).click()
+  const input = page.getByRole('textbox', { name: /Name for Sales/ })
+  await input.pressSequentially('Sales team')
+  await expect(page.getByText('Prompt runs')).toBeVisible({ timeout: 5000 }) // redrew
+  await expect(input).toHaveValue('Sales team')
+  await expect(input).toBeFocused()
+})
