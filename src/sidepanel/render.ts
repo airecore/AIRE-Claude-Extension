@@ -65,6 +65,8 @@ export interface SettingsState {
   /** Create-organisation form: last error, and whether a request is in flight. */
   onboardingError?: string | null
   onboardingBusy?: boolean
+  /** "Check for invites" is running. */
+  checkingInvites?: boolean
 }
 
 export interface RenderContext {
@@ -100,6 +102,7 @@ export interface RenderContext {
   onOnboardingSubmit: (data: { orgName: string; initialMemberEmails: string[] }) => void
   onOnboardingCancel: () => void
   onOpenCreateOrg: () => void
+  onCheckInvites: () => void
   onOpenManageOrg: () => void
   onLeaveOrg: () => void
   onAcceptInvite: () => void
@@ -256,6 +259,8 @@ export function renderApp(
         shareUsage: context.shareUsage,
         onShareUsageChange: context.onShareUsageChange,
         onCreateOrg: context.onOpenCreateOrg,
+        onCheckInvites: context.onCheckInvites,
+        checkingInvites: settingsState.checkingInvites,
         onOpenRoomHost: context.onOpenRoomHost,
       }),
     )

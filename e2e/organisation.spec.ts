@@ -297,3 +297,24 @@ test('renaming a shared tab survives Manage Organisation redrawing in the backgr
   await expect(input).toHaveValue('Sales team')
   await expect(input).toBeFocused()
 })
+
+test('a personal account sees how to join a team or start one, and can check for an invite', async ({ context }) => {
+  const scenario: OrgScenario = { email: 'sam@acme.test', orgSession: { state: 'none' } }
+  const page = await openMockedSidepanel(context, scenario)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Sign in' }).click()
+
+  await expect(page.getByText('Join your team')).toBeVisible()
+  await expect(page.getByText("Ask your organisation's admin to invite sam@acme.test.", { exact: false })).toBeVisible()
+  await expect(page.getByText('Start one for your team')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Create an organisation' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Check for invites' }).click()
+  await expect(page.locator('#live-status')).toHaveText('No invites yet for sam@acme.test.')
+
+  // The admin sends the invite; checking again finds it.
+  scenario.orgSession = { state: 'invited', org: { id: 'org-1', name: 'Acme Inc' }, invitedBy: 'boss@acme.test' }
+  await page.getByRole('button', { name: 'Check for invites' }).click()
+  await expect(page.getByText('boss@acme.test invited you to join Acme Inc.').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Accept invite' })).toBeVisible()
+})

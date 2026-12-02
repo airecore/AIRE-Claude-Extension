@@ -28,6 +28,9 @@ export interface SettingsPanelContext {
   onShareUsageChange: (on: boolean) => void
   /** Opens the optional "Create an organisation" form. */
   onCreateOrg?: () => void
+  /** Personal accounts: look again for an invite now. */
+  onCheckInvites?: () => void
+  checkingInvites?: boolean
   /** Start or open a training room (signed in only). */
   onOpenRoomHost?: () => void
   /** Tester build only: the feedback entry point and build label. */
@@ -116,7 +119,7 @@ function renderAccount(context: SettingsPanelContext): HTMLElement {
       el(
         'p',
         'settings-hint',
-        "Sign in to get your organisation's shared prompts. Your own prompts work without an account.",
+"Sign in to get your organisation's shared prompts, or to start one. Your own prompts, and joining a training room, work without an account.",
       ),
     )
     const actions = el('div', 'settings-actions')
@@ -168,16 +171,36 @@ function renderAccount(context: SettingsPanelContext): HTMLElement {
   } else if (context.orgResolving) {
     whoText.appendChild(loadingLine('Checking organisation...'))
   } else if (org?.state === 'none') {
-    // A personal account: everything works as before; an organisation is
-    // something you're invited to, or optionally create.
-    body.appendChild(
-      el(
-        'p',
-        'settings-hint',
-        'Personal account. If an admin invites you to an organisation, the invite will show up here.',
-      ),
-    )
-    if (context.onCreateOrg) actions.appendChild(actionButton('Create an organisation', context.onCreateOrg))
+    // A personal account: everything works as before. Joining a team's
+    // organisation (by invite) or starting one is offered here, side by
+    // side, so neither is a guess.
+    status('Personal account')
+    actions.appendChild(actionButton('Sign out', context.onSignOut))
+    body.appendChild(actions)
+    const orgChoices = el('div', 'settings-org-choices')
+    orgChoices.appendChild(el('h4', 'settings-subheading', 'Organisation (optional)'))
+    if (context.onCheckInvites) {
+      const check = actionButton(context.checkingInvites ? 'Checking...' : 'Check for invites', context.onCheckInvites)
+      check.disabled = Boolean(context.checkingInvites)
+      orgChoices.appendChild(
+        row(
+          'Join your team',
+          `Ask your organisation's admin to invite ${context.session.email}. The invite appears here and above your prompts.`,
+          check,
+        ),
+      )
+    }
+    if (context.onCreateOrg) {
+      orgChoices.appendChild(
+        row(
+          'Start one for your team',
+          'Share prompts with colleagues and see which get used. You become its admin and invite people.',
+          actionButton('Create an organisation', context.onCreateOrg),
+        ),
+      )
+    }
+    body.appendChild(orgChoices)
+    return section
   }
 
   actions.appendChild(actionButton('Sign out', context.onSignOut))

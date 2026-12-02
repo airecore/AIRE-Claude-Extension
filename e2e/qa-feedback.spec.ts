@@ -63,8 +63,15 @@ test('a failed send keeps what the tester wrote', async ({ context }) => {
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.locator('.settings-hint').getByText('Signed in as tester@example.test')).toBeVisible()
+  // Let sign-in finish its background checks (each redraws the panel) so a
+  // click can't land on a box that is being swapped out.
+  await expect(page.getByText('Member of Tester Org.')).toBeVisible()
+  await page.waitForTimeout(500)
   await page.getByRole('button', { name: 'Send feedback or report a problem' }).click()
-  await page.getByRole('checkbox').uncheck()
+  await expect(async () => {
+    await page.getByRole('checkbox').setChecked(false)
+    await expect(page.getByRole('checkbox')).not.toBeChecked({ timeout: 500 })
+  }).toPass()
   await page.getByRole('textbox', { name: 'What happened?' }).fill('Import froze.')
   await page.getByRole('button', { name: 'Send', exact: true }).click()
 

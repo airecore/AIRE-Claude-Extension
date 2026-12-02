@@ -61,6 +61,7 @@ import {
 } from '../shared/org-members'
 import { clearPromptDraft, type ManageOrgState } from './ManageOrganisation'
 import { TEAM_RUN_KEY } from './TeamSection'
+import { inviteText } from './SettingsPanel'
 import { isUsageSharingOn, setUsageSharing } from '../shared/usage-sharing'
 import { reportUsage, fetchOrgUsage, type OrgUsageSnapshot } from '../shared/usage-report'
 import { createRoomController, ROOM_RUN_KEY } from './room-controller'
@@ -411,6 +412,12 @@ async function insertSharedPrompt(
 }
 
 let latestButtons: Button[] = []
+
+/** After a background room check: redraw only the screens that show room
+ * state, so a form being filled in elsewhere is never rebuilt under you. */
+function redrawIfShowingRooms(): void {
+  if (view.mode === 'list' || view.mode === 'settings' || view.mode === 'room-host') void refresh(root)
+}
 
 const rooms = createRoomController({
   getToken: () => authAdapter.getValidToken(),
@@ -837,7 +844,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           announce(`Signed in as ${result.email}`)
           await refresh(root)
           void resolveOrgSession(root)
-          void rooms.refreshHosted().then(() => refresh(root))
+          void rooms.refreshHosted().then(redrawIfShowingRooms)
         } else {
           qaTrack('sign_in_failed')
           announce('Sign in was not completed.')
@@ -857,6 +864,20 @@ async function refresh(root: HTMLElement): Promise<void> {
         teamPrompts = { orgName: null, tabs: [], prompts: [] }
         rooms.onSignedOut()
         if (view.mode === 'org-onboarding' || view.mode === 'room-host') view = { mode: 'list' }
+        await refresh(root)
+      },
+      onCheckInvites: async () => {
+        settingsState.checkingInvites = true
+        await refresh(root)
+        try {
+          await resolveOrgSession(root)
+        } finally {
+          settingsState.checkingInvites = false
+        }
+        const org = orgSession as OrgSessionState | null
+        if (org?.state === 'invited') announce(inviteText(org.org.name, org.invitedBy))
+        else if (org?.state === 'none') announce(`No invites yet for ${session?.email ?? 'this account'}.`)
+        else if (org === null) announce('Could not check for invites. Check your connection and try again.')
         await refresh(root)
       },
       onOpenCreateOrg: () => {
@@ -1235,7 +1256,7 @@ async function start(): Promise<void> {
   qaTrack('panel_opened', { signedIn: session !== null })
   await refresh(root)
   if (session) void resolveOrgSession(root)
-  void rooms.start().then(() => refresh(root))
+  void rooms.start().then(redrawIfShowingRooms)
   startQaFlushing()
   void flushQa()
 }

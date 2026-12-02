@@ -2159,3 +2159,22 @@ body.projector-body {
   font-weight: 700;
   color: #f2efe9;
 }
+
+/* Personal accounts: join a team's organisation or start one. */
+.settings-org-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-org-choices .settings-subheading {
+  margin: 0;
+}
+
+.settings-org-choices .settings-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}

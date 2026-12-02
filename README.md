@@ -597,7 +597,11 @@ Store.
 
 1. Create the Clerk **production** instance on the sign-in domain, add
    its DNS records, turn on the sign-in methods, and create a **Public
-   (PKCE)** OAuth application.
+   (PKCE)** OAuth application. Under Organizations, leave **"Force
+   organization selection"** off (or turn Organizations off entirely):
+   the extension keeps its own organisations, and with it on, Clerk
+   makes every new account create one and the sign-in window doesn't
+   return to the extension.
 2. Update `src/shared/auth/providers.ts` (`CLERK_DOMAIN`,
    `CLERK_OAUTH_CLIENT_ID`) and the Vercel variables `CLERK_ISSUER` and
    `CLERK_OAUTH_CLIENT_ID`; redeploy.
