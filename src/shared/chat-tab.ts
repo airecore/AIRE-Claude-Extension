@@ -29,7 +29,7 @@ export async function injectContentScript(tabId: number): Promise<boolean> {
     await chrome.scripting.executeScript({ target: { tabId }, files: [file] })
     return true
   } catch (error) {
-    console.warn('[Claude Tools] could not add the content script to the tab', error)
+    console.debug('[Claude Tools] could not add the content script to the tab', error)
     return false
   }
 }

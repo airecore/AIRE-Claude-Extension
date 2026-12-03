@@ -399,7 +399,7 @@ async function insertSharedPrompt(
       onInserted?.()
       registerPendingRun(runToken, onSent)
     } else {
-      console.warn('[Claude Tools] shared prompt run failed', response.error, response.message)
+      console.debug('[Claude Tools] shared prompt run failed', response.error, response.message)
       fail(response.message)
     }
   } catch (error) {
@@ -494,7 +494,7 @@ async function refresh(root: HTMLElement): Promise<void> {
         try {
           const tab = await targetChatTab()
           if (!tab?.id || !siteForUrl(tab.url)) {
-            console.warn('[Claude Tools] the active tab is not a supported chat site')
+            console.debug('[Claude Tools] the active tab is not a supported chat site')
             runState.set(button.id, { isRunning: false, error: OPEN_A_CHAT_SITE })
             announce(OPEN_A_CHAT_SITE)
             if (view.mode === 'list') await refresh(root)
@@ -528,7 +528,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           } else {
             // Shown to the person; the page's script already reports it as a
             // named QA defect, so warn rather than count it twice.
-            console.warn('[Claude Tools] run failed', response.error, response.message)
+            console.debug('[Claude Tools] run failed', response.error, response.message)
             runState.set(button.id, { isRunning: false, error: response.message })
             announce(response.message)
           }
@@ -812,7 +812,7 @@ async function refresh(root: HTMLElement): Promise<void> {
         } catch (error) {
           // A bad file is the person's to fix (they see why); only an
           // unexpected failure is a defect.
-          if (error instanceof BackupFormatError) console.warn('[Claude Tools] import file rejected:', error.message)
+          if (error instanceof BackupFormatError) console.debug('[Claude Tools] import file rejected:', error.message)
           else console.error('[Claude Tools] failed to import tools', error)
           settingsState.error =
             error instanceof Error ? error.message : 'Something went wrong importing that file.'

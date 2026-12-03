@@ -99,7 +99,7 @@ async function call(path: string, token: string | null, init: RequestInit = {}):
     const body = response.status === 204 ? null : await response.json().catch(() => null)
     return { status: response.status, body }
   } catch (error) {
-    console.warn('[Claude Tools] training room request failed', error)
+    console.debug('[Claude Tools] training room request failed', error)
     return null
   }
 }

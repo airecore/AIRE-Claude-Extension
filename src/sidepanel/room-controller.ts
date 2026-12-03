@@ -345,7 +345,7 @@ export function createRoomController(deps: RoomDeps) {
                 if (deps.getMode() === 'room-host') void deps.redraw()
               }, 2500)
             } catch (error) {
-              console.warn('[Claude Tools] could not copy the join link', error)
+              console.debug('[Claude Tools] could not copy the join link', error)
             }
           },
           onEnd: () => {

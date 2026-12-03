@@ -44,6 +44,9 @@ export const test = base.extend<{ sidepanel: Page }, { context: BrowserContext }
       const watch = (p: import('@playwright/test').Page) => {
         p.on('console', (m) => {
           if (m.type() === 'error') record(p.url() || 'page', m.text())
+          // Chrome lists an extension's warnings on its Errors page too, so
+          // the extension never warns about normal situations.
+          if (m.type() === 'warning' && m.text().startsWith('[Claude Tools]')) record(`warning on ${p.url() || 'page'}`, m.text())
         })
         p.on('pageerror', (e) => record(`uncaught on ${p.url() || 'page'}`, e.message))
       }
@@ -52,6 +55,7 @@ export const test = base.extend<{ sidepanel: Page }, { context: BrowserContext }
       const watchWorker = (w: import('@playwright/test').Worker) =>
         w.on('console', (m) => {
           if (m.type() === 'error') record('service worker', m.text())
+          if (m.type() === 'warning' && m.text().startsWith('[Claude Tools]')) record('service worker warning', m.text())
         })
       context.serviceWorkers().forEach(watchWorker)
       context.on('serviceworker', watchWorker)

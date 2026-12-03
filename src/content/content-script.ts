@@ -40,7 +40,7 @@ function start(): void {
   // The usage box: Claude, ChatGPT and Gemini (Copilot shows no usage).
   const site = siteForHost(location.hostname)
   initUsageWidget().catch((error) => {
-    console.warn('[Claude Tools] usage box could not start', error)
+    console.debug('[Claude Tools] usage box could not start', error)
   })
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {

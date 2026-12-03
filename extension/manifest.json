@@ -35,7 +35,7 @@
   "content_scripts": [
     {
       "js": [
-        "assets/content-script.ts-Dhdp33Ml.js"
+        "assets/content-script.ts-Cl0afqcu.js"
       ],
       "matches": [
         "https://claude.ai/*",

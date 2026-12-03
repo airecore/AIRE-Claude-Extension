@@ -155,7 +155,7 @@ export async function insertPrompt(prompt: string): Promise<InsertPromptResponse
   const input = await pollFor(findChatInput, INPUT_POLL_INTERVAL_MS, INPUT_POLL_TIMEOUT_MS)
   if (!input) {
     // warn, not error: content-script.ts reports this as a named QA defect.
-    console.warn('[Claude Tools] chat input not found within timeout')
+    console.debug('[Claude Tools] chat input not found within timeout')
     return {
       ok: false,
       error: 'input_not_found',
@@ -170,7 +170,7 @@ export async function insertPrompt(prompt: string): Promise<InsertPromptResponse
   handOver(target, prompt)
 
   if (!(await waitForPrompt(target, before, prompt))) {
-    console.warn('[Claude Tools] prompt insertion did not take effect')
+    console.debug('[Claude Tools] prompt insertion did not take effect')
     return {
       ok: false,
       error: 'insert_failed',

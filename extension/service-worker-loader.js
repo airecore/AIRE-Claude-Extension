@@ -1,1 +1,1 @@
-import './assets/service-worker.ts-CoC6vouh.js';
+import './assets/service-worker.ts-CBRv_GOO.js';

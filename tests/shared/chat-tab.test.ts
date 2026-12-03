@@ -36,7 +36,7 @@ describe('sendToChatTab', () => {
   })
 
   it('gives up cleanly when Chrome refuses to add the script (e.g. not a claude.ai page)', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'debug').mockImplementation(() => {})
     const sendMessage = vi.fn().mockImplementation(unreachable)
     const executeScript = vi.fn().mockRejectedValue(new Error('Cannot access contents of the page'))
     fakeChrome(sendMessage, executeScript)

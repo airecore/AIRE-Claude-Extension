@@ -398,7 +398,7 @@ export async function initUsageWidget(): Promise<void> {
   startResilienceObserver()
   const anchor = await pollFor(usage.anchor, 300, 8000)
   if (!anchor) {
-    console.warn('[Claude Tools] sidebar anchor not found; usage widget not injected yet')
+    console.debug('[Claude Tools] sidebar anchor not found; usage widget not injected yet')
     return
   }
   await refreshWidget()

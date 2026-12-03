@@ -18,7 +18,7 @@ function readCookie(name: string): string | null {
 export async function fetchUsage(): Promise<FetchUsageResult> {
   const orgId = readCookie('lastActiveOrg')
   if (!orgId) {
-    console.warn('[Claude Tools] no lastActiveOrg cookie found; cannot fetch usage')
+    console.debug('[Claude Tools] no lastActiveOrg cookie found; cannot fetch usage')
     return { ok: false }
   }
 
@@ -28,12 +28,12 @@ export async function fetchUsage(): Promise<FetchUsageResult> {
       credentials: 'include',
     })
   } catch (error) {
-    console.warn('[Claude Tools] usage fetch failed', error)
+    console.debug('[Claude Tools] usage fetch failed', error)
     return { ok: false }
   }
 
   if (!response.ok) {
-    console.warn('[Claude Tools] usage endpoint returned status', response.status)
+    console.debug('[Claude Tools] usage endpoint returned status', response.status)
     return { ok: false }
   }
 
@@ -41,7 +41,7 @@ export async function fetchUsage(): Promise<FetchUsageResult> {
   try {
     body = await response.json()
   } catch (error) {
-    console.warn('[Claude Tools] usage response was not valid JSON', error)
+    console.debug('[Claude Tools] usage response was not valid JSON', error)
     return { ok: false }
   }
 

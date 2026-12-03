@@ -40,12 +40,12 @@ async function fetchChatGptUsage(): Promise<FetchUsageResult> {
       }),
     })
     if (!response.ok) {
-      console.warn('[Claude Tools] ChatGPT usage returned status', response.status)
+      console.debug('[Claude Tools] ChatGPT usage returned status', response.status)
       return { ok: false }
     }
     return { ok: true, usage: parseChatGptLimits(await response.json()) }
   } catch (error) {
-    console.warn('[Claude Tools] ChatGPT usage could not be read', error)
+    console.debug('[Claude Tools] ChatGPT usage could not be read', error)
     return { ok: false }
   }
 }
