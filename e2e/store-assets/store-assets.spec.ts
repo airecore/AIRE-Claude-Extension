@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { readFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Page, BrowserContext } from '@playwright/test'
 import { test, expect, EXTENSION_ID } from '../fixtures'
@@ -184,11 +184,8 @@ test('store screenshots and promo tile', async ({ context }) => {
   </body></html>`)
   await tile.screenshot({ path: join(OUT, 'promo-tile-440x280.png') })
 
-  // Microsoft Edge Add-ons requires a 300x300 store logo; made from the
-  // 400x400 AIRE logo (the 128px extension icon would be blurry).
-  const LOGO = readFileSync(join(ROOT, 'docs/getaiready_logo.jpg')).toString('base64')
-  const logo = await context.newPage()
-  await logo.setViewportSize({ width: 300, height: 300 })
-  await logo.setContent(`<!doctype html><html><body style="margin:0"><img src="data:image/jpeg;base64,${LOGO}" width="300" height="300" style="display:block"></body></html>`)
-  await logo.screenshot({ path: join(OUT, 'edge-logo-300x300.png') })
+  // Microsoft Edge Add-ons asks for a 300x300 store logo: the AIRE / AI
+  // READY logo (docs/aire-logo.png) in white on the icon background, made
+  // at full size so it stays sharp.
+  copyFileSync(join(ROOT, 'docs/aire-logo-300.png'), join(OUT, 'edge-logo-300x300.png'))
 })

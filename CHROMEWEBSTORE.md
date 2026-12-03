@@ -130,7 +130,7 @@ rollout, or Unlisted (anyone with the link). Public later if wanted.
 
 ## Developer Info
 
-**Publisher Name**: **NEEDED** (company-owned developer account)
+**Publisher Name**: AI Ready
 **Contact Email**: **NEEDED** (monitored — Google sends policy notices here)
 **Support URL / Email**: https://getaiready.now/au/contact / hello@getaiready.now
 **Homepage URL**: https://getaiready.now/au
