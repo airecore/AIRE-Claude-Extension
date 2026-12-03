@@ -51,7 +51,7 @@ AI Ready Tools Extension is made by AIRE (getaiready.now). It is not affiliated 
 **Category**: Productivity (Workflow & Planning)
 
 **Single Purpose**
-A sidebar of saved prompts for AI chat sites (Claude, ChatGPT, Copilot, Gemini): it types the chosen prompt into the site's chat box and shows the user's own usage on that site, with optional sharing of prompts across an organisation.
+A sidebar of saved prompts for AI chat sites (Claude, ChatGPT, Copilot, Gemini): it types the chosen prompt into the site's chat box and shows the user's own usage on that site, with optional sharing of prompts across an organisation and live training rooms that a trainer sends prompts into.
 
 **Primary Language**: English
 
@@ -66,6 +66,7 @@ Regenerate after UI changes with `pnpm run build && pnpm run store-assets`.
 | Screenshot 2 — team prompts | 1280×800 | ✅ Ready | `store-assets/2-team-prompts.png` |
 | Screenshot 3 — members & invites | 1280×800 | ✅ Ready | `store-assets/3-manage-team.png` |
 | Screenshot 4 — analytics | 1280×800 | ✅ Ready | `store-assets/4-analytics.png` |
+| Screenshot 5 — training room | 1280×800 | ✅ Ready | `store-assets/5-training-room.png` |
 | Small Promo Tile | 440×280 | ✅ Ready | `store-assets/promo-tile-440x280.png` |
 | Marquee Promo Tile | 1400×560 | ⬜ Optional, not needed | |
 

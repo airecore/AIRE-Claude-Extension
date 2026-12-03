@@ -3,7 +3,7 @@ import { readFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Page, BrowserContext } from '@playwright/test'
 import { test, expect, EXTENSION_ID } from '../fixtures'
-import { mockClerkAndBackend, type OrgScenario } from '../mock-backend'
+import { mockClerkAndBackend, MOCK_ROOM_CODE, type OrgScenario } from '../mock-backend'
 
 // Chrome Web Store screenshots (1280x800) and the small promo tile
 // (440x280), rendered from the REAL extension UI with demo data -- re-run
@@ -68,7 +68,8 @@ async function openPanel(context: BrowserContext, scenario?: OrgScenario): Promi
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto(`chrome-extension://${EXTENSION_ID}/src/sidepanel/index.html`)
   await page.waitForSelector('.wordmark')
-  await page.addStyleTag({ content: '::-webkit-scrollbar { display: none }' })
+  // No scrollbars in store images (the tab row shows a thin one on hover).
+  await page.addStyleTag({ content: '::-webkit-scrollbar { display: none } * { scrollbar-width: none !important }' })
   return page
 }
 
@@ -145,6 +146,32 @@ test('store screenshots and promo tile', async ({ context }) => {
   await compose(context, await team.screenshot(), '4-analytics.png', 'See what works',
     'Know which prompts your team actually uses.',
     'Prompt runs, top prompts and per-member activity, so you can keep the library focused on what helps.')
+
+  // 5. Training room: an attendee's sidebar during a class.
+  const room = await openPanel(context, {
+    email: 'unused@northwind.example',
+    orgSession: { state: 'none' },
+    rooms: {
+      attendee: {
+        room: { code: MOCK_ROOM_CODE, name: 'Claude 101 · Northwind', live: true, expiresAt: now },
+        you: { id: 'm1', name: '' },
+        prompts: [
+          { id: 'r1', name: 'Rewrite this in plain English', promptText: 'x', type: 'prompt', sentAt: now, used: true },
+          { id: 'r2', name: 'Turn meeting notes into actions', promptText: 'x', type: 'prompt', sentAt: now, used: true },
+          { id: 'r3', name: 'Draft a polite follow-up email', promptText: 'x', type: 'prompt', sentAt: now, used: false },
+        ],
+      },
+    },
+  })
+  await room.getByRole('button', { name: 'Join room' }).click()
+  await room.getByRole('textbox', { name: 'Room code' }).fill(MOCK_ROOM_CODE)
+  await room.getByRole('textbox', { name: 'Your name' }).fill('Sam')
+  await room.getByRole('button', { name: 'Join room' }).click()
+  await expect(room.locator('.room-section')).toBeVisible()
+  await room.locator('.folder-tab', { hasText: 'Writing' }).first().click()
+  await compose(context, await room.screenshot(), '5-training-room.png', 'Training rooms',
+    'Every prompt from your trainer, right in your sidebar.',
+    'Join a class with a code and your name, no account needed. Prompts the trainer sends appear instantly, ready to use on any AI site, and you can keep them afterwards.')
 
   // Small promo tile, 440x280.
   const tile = await context.newPage()
