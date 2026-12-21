@@ -33,7 +33,7 @@ test('a signed-in tester can send feedback, with queued usage events sent first'
     category: 'suggestion',
     description: 'The sort toggle is hard to find.',
     attachDiagnostics: true,
-    version: expect.stringMatching(/^1\.0\.0\+/),
+    version: expect.stringMatching(/^\d+\.\d+\.\d+\+/),
   })
 
   // Attaching diagnostics flushes the queue first, so the server has the

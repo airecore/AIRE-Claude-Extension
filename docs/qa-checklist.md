@@ -24,7 +24,7 @@ open a fresh claude.ai tab.
 
 ## 2. Personal buttons (no sign-in)
 
-- [ ] **Add prompt to <tab>** opens the library; **Add** on an item puts it in that tab and shows "Added ✓"; **Back** returns to the tab.
+- [ ] **+ Add prompt** opens the library; **Add** on an item puts it in that tab and shows "Added ✓"; **Back** returns to the tab.
 - [ ] Library: **Show prompt** reveals the full text; a Claude-skills item (e.g. Create a Word document) produces a .docx in Claude with file creation turned on.
 - [ ] Add a **Prompt** button via **Write your own prompt** → appears in the list.
 - [ ] Add a **Skill** button (e.g. `/summary`) → shows the `/` badge.
@@ -32,14 +32,14 @@ open a fresh claude.ai tab.
 - [ ] Click a skill button → claude.ai's own `/` picker opens.
 - [ ] Edit a button → change name, text, type, tab → persists.
 - [ ] Delete a button → confirm dialog → row goes.
-- [ ] Drag a row by its handle to reorder → order holds after reopening the panel.
-- [ ] Focus a row, press Arrow Up / Arrow Down → same reorder.
+- [ ] Drag a row to reorder → order holds after reopening the panel.
+- [ ] Focus a row, press Alt+Up / Alt+Down (or use ⋯ → Move up) → same reorder.
 - [ ] Create a second tab, move a button to it, switch tabs → button follows.
-- [ ] **+ New** → type the name on the tab itself → Enter saves; Escape removes the new tab.
+- [ ] **+** beside the tabs → type the name on the tab itself → Enter saves; Escape removes the new tab.
 - [ ] Double-click a tab (or tab ⋯ → Rename tab) → rename in place; set an emoji by typing it at the start of the name.
 - [ ] Tab ⋯ → Move left / Move right, Open this tab first, Delete tab; the last tab cannot be deleted.
 - [ ] Reorder tabs by drag.
-- [ ] "Most used" toggle sorts by personal run count.
+- [ ] Tab ⋯ → **Most used first** sorts by personal run count.
 
 ## 2b. Other AI sites
 
@@ -103,7 +103,7 @@ Do each of these signed in to the site, on a normal new chat:
 - [ ] Create / rename / reorder / delete a shared tab.
 - [ ] Create / edit / delete a shared prompt; assign it to a tab.
 - [ ] Analytics: Prompt runs, Active members, Top prompts, Per member.
-- [ ] Member usage limits section lists snapshots once members report.
+- [ ] There is no usage box on any chat site, and no usage section here (switched off).
 
 ## 7. Member / pending
 

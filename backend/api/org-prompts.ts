@@ -5,6 +5,8 @@ import { resolveDirectorContext } from '../lib/require-director.js'
 import { resolveActiveMembership } from '../lib/resolve-membership.js'
 import { nextSortOrder } from '../lib/org-tab-helpers.js'
 import { withRateLimit } from '../lib/with-rate-limit.js'
+import { orgQuery } from '../lib/org-query.js'
+import { MAX_NAME, MAX_PROMPT_TEXT, requiredText } from '../lib/limits.js'
 
 const sql = neon(process.env.DATABASE_URL ?? '')
 
@@ -42,13 +44,15 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   }
 
   if (req.method === 'POST') {
-    const body = req.body as { name?: unknown; promptText?: unknown; type?: unknown; tabId?: unknown }
-    if (typeof body.name !== 'string' || body.name.trim().length === 0) {
-      res.status(400).json({ error: 'name is required' })
+    const body = (req.body ?? {}) as { name?: unknown; promptText?: unknown; type?: unknown; tabId?: unknown }
+    const name = requiredText(body.name, MAX_NAME)
+    if (!name) {
+      res.status(400).json({ error: `name must be 1 to ${MAX_NAME} characters` })
       return
     }
-    if (typeof body.promptText !== 'string' || body.promptText.trim().length === 0) {
-      res.status(400).json({ error: 'promptText is required' })
+    const promptText = requiredText(body.promptText, MAX_PROMPT_TEXT)
+    if (!promptText) {
+      res.status(400).json({ error: `promptText must be 1 to ${MAX_PROMPT_TEXT} characters` })
       return
     }
     if (body.type !== 'prompt' && body.type !== 'skill') {
@@ -67,28 +71,28 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
       // Resolve the target tab: the requested one if it belongs to this
       // org, else the org's first tab by sort_order, creating a "General"
       // tab if the org somehow has none.
-      const tabRows = (await sql`
+      const tabRows = await orgQuery<{ id: string; sort_order: number }>(sql, director.orgId, sql`
         SELECT id, sort_order FROM org_tabs WHERE org_id = ${director.orgId} ORDER BY sort_order ASC
-      `) as { id: string; sort_order: number }[]
+      `)
       let targetTabId = tabRows.find((t) => t.id === requestedTabId)?.id ?? tabRows[0]?.id ?? null
       if (!targetTabId) {
-        const created = (await sql`
+        const created = await orgQuery<{ id: string }>(sql, director.orgId, sql`
           INSERT INTO org_tabs (org_id, name, sort_order) VALUES (${director.orgId}, 'General', 0)
           RETURNING id
-        `) as { id: string }[]
+        `)
         targetTabId = created[0].id
       }
 
       const promptSortOrder = nextSortOrder(
-        ((await sql`
+        (await orgQuery<{ sort_order: number }>(sql, director.orgId, sql`
           SELECT sort_order FROM prompts WHERE org_id = ${director.orgId} AND tab_id = ${targetTabId}
-        `) as { sort_order: number }[]).map((r) => r.sort_order),
+        `)).map((r) => r.sort_order),
       )
 
       await sql.transaction([
         sql`SELECT set_config('app.current_org_id', ${director.orgId}, true)`,
         sql`INSERT INTO prompts (org_id, name, prompt_text, type, tab_id, sort_order)
-            VALUES (${director.orgId}, ${body.name.trim()}, ${body.promptText.trim()}, ${body.type}, ${targetTabId}, ${promptSortOrder})`,
+            VALUES (${director.orgId}, ${name}, ${promptText}, ${body.type}, ${targetTabId}, ${promptSortOrder})`,
       ])
 
       res.status(201).json({ ok: true })
@@ -126,19 +130,18 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     // ponytail: NOT EXISTS, not a unique constraint -- two simultaneous
     // first-loads of a brand-new org could make two "General" tabs. Add a
     // unique (org_id, name) index if that ever actually happens.
-    await sql`
-      INSERT INTO org_tabs (org_id, name, sort_order)
-      SELECT ${orgId}, 'General', 0
-      WHERE NOT EXISTS (SELECT 1 FROM org_tabs WHERE org_id = ${orgId})
-    `
-
     const results = await sql.transaction([
       sql`SELECT set_config('app.current_org_id', ${orgId}, true)`,
+      sql`
+        INSERT INTO org_tabs (org_id, name, sort_order)
+        SELECT ${orgId}, 'General', 0
+        WHERE NOT EXISTS (SELECT 1 FROM org_tabs WHERE org_id = ${orgId})
+      `,
       sql`SELECT id, name, emoji, sort_order FROM org_tabs WHERE org_id = ${orgId} ORDER BY sort_order ASC`,
       sql`SELECT id, name, prompt_text, type, tab_id, sort_order FROM prompts WHERE org_id = ${orgId} ORDER BY sort_order ASC`,
     ])
-    const tabs = results[1] as TabRow[]
-    const prompts = results[2] as PromptRow[]
+    const tabs = results[2] as TabRow[]
+    const prompts = results[3] as PromptRow[]
 
     res.status(200).json({
       org: { name: org.name },

@@ -62,7 +62,7 @@ import {
 import { clearPromptDraft, type ManageOrgState } from './ManageOrganisation'
 import { TEAM_RUN_KEY } from './TeamSection'
 import { inviteText } from './SettingsPanel'
-import { isUsageSharingOn, setUsageSharing } from '../shared/usage-sharing'
+import { USAGE_ENABLED, isUsageSharingOn, setUsageSharing } from '../shared/usage-sharing'
 import { reportUsage, fetchOrgUsage, type OrgUsageSnapshot } from '../shared/usage-report'
 import { createRoomController, ROOM_RUN_KEY } from './room-controller'
 import { renderProjector } from './RoomViews'
@@ -151,7 +151,8 @@ const settingsState: SettingsState = {
   onboardingError: null,
   onboardingBusy: false,
 }
-let focusHandleId: string | null = null
+/** The prompt just moved with the keyboard or menu: focused after the redraw. */
+let focusRowId: string | null = null
 
 // --- Tester build: feedback + sending queued QA events ---------------
 const QA_BUILD_LABEL = buildLabel()
@@ -185,6 +186,30 @@ function clearRunErrors(): void {
 function announce(message: string): void {
   const region = document.getElementById('live-status')
   if (region) region.textContent = message
+}
+
+/** Shows a failure at the top of the current screen, leaving the screen
+ * (and anything typed in it) as it was. The next redraw clears it. */
+function showFailure(message: string): void {
+  const alert = document.createElement('p')
+  alert.className = 'settings-error failure-banner'
+  alert.setAttribute('role', 'alert')
+  alert.textContent = message
+  root.querySelector('.failure-banner')?.remove()
+  root.querySelector('.app-header')?.after(alert)
+}
+
+const NARROW_WINDOW = { width: 240, height: 640 }
+
+/** The panel in a slim window of its own. There, prompts go to the chat tab
+ * used most recently (targetChatTab). */
+function openNarrowWindow(): void {
+  chrome.windows
+    .create({ url: chrome.runtime.getURL('src/sidepanel/index.html'), type: 'popup', ...NARROW_WINDOW })
+    .catch((error) => {
+      console.error('[Claude Tools] failed to open the narrow window', error)
+      showFailure('Could not open the window. Please try again.')
+    })
 }
 
 async function resolveOrgSession(root: HTMLElement): Promise<void> {
@@ -265,6 +290,7 @@ async function refreshOrgPrompts(root: HTMLElement, rerender = true): Promise<vo
 }
 
 async function refreshOrgUsage(root: HTMLElement, rerender = true): Promise<void> {
+  if (!USAGE_ENABLED) return
   const idToken = await authAdapter.getValidToken()
   if (!idToken) return
   const snapshots = await fetchOrgUsage(idToken)
@@ -318,7 +344,7 @@ async function reportCurrentUsage(): Promise<void> {
 }
 
 function startUsageReportTimer(): void {
-  if (usageReportTimer) return
+  if (!USAGE_ENABLED || usageReportTimer) return
   void reportCurrentUsage()
   usageReportTimer = setInterval(() => void reportCurrentUsage(), USAGE_REPORT_INTERVAL_MS)
 }
@@ -357,6 +383,27 @@ function restoreTyping(root: HTMLElement, snap: TypingSnapshot | null): void {
   if (!el.value) el.value = snap.value
   el.focus()
   try { el.setSelectionRange(snap.start, snap.end) } catch { /* email inputs don't support selection */ }
+}
+
+/** Which button has keyboard focus, so a redraw (which replaces every
+ * element) can give it back. Tabs all share one key: whichever tab is
+ * active after the redraw gets it, so arrow keys keep moving along them. */
+function captureButtonFocus(root: HTMLElement): string | null {
+  const el = document.activeElement
+  if (!(el instanceof HTMLButtonElement) || !root.contains(el) || !document.hasFocus()) return null
+  return el.matches('.folder-tab[role="tab"]') ? TAB_FOCUS : buttonKey(el)
+}
+
+const TAB_FOCUS = 'active-tab'
+const buttonKey = (el: HTMLButtonElement) => el.getAttribute('aria-label') || el.textContent
+
+function restoreButtonFocus(root: HTMLElement, key: string | null): void {
+  if (!key) return
+  const target =
+    key === TAB_FOCUS
+      ? root.querySelector<HTMLElement>('.folder-tab[aria-selected="true"]')
+      : Array.from(root.querySelectorAll('button')).find((b) => buttonKey(b) === key)
+  target?.focus({ preventScroll: true })
 }
 
 /**
@@ -404,7 +451,7 @@ async function insertSharedPrompt(
     }
   } catch (error) {
     console.error('[Claude Tools] unexpected error running a shared prompt', error)
-    fail('Something went wrong running that prompt. Check the console for details.')
+    fail('Something went wrong running that prompt. Please try again.')
   } finally {
     if (runState.get(key)?.isRunning) runState.delete(key)
     if (view.mode === 'list') await refresh(root)
@@ -460,6 +507,7 @@ async function refresh(root: HTMLElement): Promise<void> {
       visibleButtons = sortButtonsByMostUsed(visibleButtons, buttonUsage)
     }
     const typing = captureTyping(root)
+    const focused = captureButtonFocus(root)
     renderApp(
       root,
       visibleButtons,
@@ -537,9 +585,9 @@ async function refresh(root: HTMLElement): Promise<void> {
           console.error('[Claude Tools] unexpected error running button', error)
           runState.set(button.id, {
             isRunning: false,
-            error: 'Something went wrong running that prompt. Check the console for details.',
+            error: 'Something went wrong running that prompt. Please try again.',
           })
-          announce('Something went wrong running that prompt. Check the console for details.')
+          announce('Something went wrong running that prompt. Please try again.')
           if (view.mode === 'list') await refresh(root)
         }
       },
@@ -564,7 +612,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           await refresh(root)
         } catch (error) {
           console.error('[Claude Tools] failed to add library tool', error)
-          root.textContent = 'Something went wrong adding that prompt. Check the console for details.'
+          showFailure('Something went wrong adding that prompt. Please try again.')
         }
       },
       onEdit: (button: Button) => {
@@ -582,7 +630,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           await refresh(root)
         } catch (error) {
           console.error('[Claude Tools] failed to delete button', error)
-          root.textContent = 'Something went wrong deleting that prompt. Check the console for details.'
+          showFailure('Something went wrong deleting that prompt. Please try again.')
         }
       },
       onDrop: async (draggedId: string, targetId: string, position: 'before' | 'after') => {
@@ -600,7 +648,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           await refresh(root)
         } catch (error) {
           console.error('[Claude Tools] failed to reorder buttons', error)
-          root.textContent = 'Something went wrong reordering your prompts. Check the console for details.'
+          showFailure('Something went wrong reordering your prompts. Please try again.')
         }
       },
       onArrowMove: async (id: string, direction: 'up' | 'down') => {
@@ -615,11 +663,12 @@ async function refresh(root: HTMLElement): Promise<void> {
         try {
           await toolService.reorderButtons(ids)
           qaTrack('buttons_reordered', { method: 'keyboard' })
-          focusHandleId = id
+          focusRowId = id
+          announce(`Moved to position ${ids.indexOf(id) + 1} of ${ids.length}.`)
           await refresh(root)
         } catch (error) {
           console.error('[Claude Tools] failed to reorder buttons', error)
-          root.textContent = 'Something went wrong reordering your prompts. Check the console for details.'
+          showFailure('Something went wrong reordering your prompts. Please try again.')
         }
       },
       onSave: async (data) => {
@@ -641,7 +690,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           await refresh(root)
         } catch (error) {
           console.error('[Claude Tools] failed to save button', error)
-          root.textContent = 'Something went wrong saving that prompt. Check the console for details.'
+          showFailure('Something went wrong saving that prompt. Please try again.')
         }
       },
       onSelectTab: async (tabId: string) => {
@@ -669,7 +718,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           await refresh(root)
         } catch (error) {
           console.error('[Claude Tools] failed to create tab', error)
-          root.textContent = 'Something went wrong creating that tab. Check the console for details.'
+          showFailure('Something went wrong creating that tab. Please try again.')
         }
       },
       onStartRenameTab: (id: string) => {
@@ -750,7 +799,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           await refresh(root)
         } catch (error) {
           console.error('[Claude Tools] failed to delete tab', error)
-          root.textContent = 'Something went wrong deleting that tab. Check the console for details.'
+          showFailure('Something went wrong deleting that tab. Please try again.')
         }
       },
       onSetDefaultTab: async (id: string) => {
@@ -787,8 +836,8 @@ async function refresh(root: HTMLElement): Promise<void> {
           qaTrack('tools_exported', { count: buttons.length })
         } catch (error) {
           console.error('[Claude Tools] failed to export tools', error)
-          settingsState.error = 'Something went wrong exporting your prompts. Check the console for details.'
-          announce('Something went wrong exporting your prompts. Check the console for details.')
+          settingsState.error = 'Something went wrong exporting your prompts. Please try again.'
+          announce('Something went wrong exporting your prompts. Please try again.')
           settingsState.successCount = null
           void refresh(root)
         }
@@ -965,7 +1014,7 @@ async function refresh(root: HTMLElement): Promise<void> {
         }
         const accepted = await acceptInvite(idToken)
         if (!accepted) {
-          announce('Could not accept the invite. Check the console for details.')
+          announce('Could not accept the invite. Please try again.')
           // Re-render so the card's "Joining..." button is clickable again.
           await resolveOrgSession(root)
           return
@@ -1002,7 +1051,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           return
         }
         if (result === 'error') {
-          announce('Could not leave the organisation. Check the console for details.')
+          announce('Could not leave the organisation. Please try again.')
           return
         }
         // 'left' or 'not_in_org' -- either way the caller has no membership.
@@ -1024,6 +1073,13 @@ async function refresh(root: HTMLElement): Promise<void> {
         await refreshOrgMembers(root)
       },
       onRemoveMember: async (email: string) => {
+        const status = orgMembers.find((m) => m.email === email)?.status
+        // Removing a member deletes their run counts; taking back an invite
+        // or declining a request loses nothing, so it isn't confirmed.
+        if (
+          status === 'active' &&
+          !window.confirm(`Remove ${email}? They lose the shared prompts, and their activity history is deleted.`)
+        ) return
         const idToken = await authAdapter.getValidToken()
         if (!idToken) return
         const result = await removeOrgMember(idToken, email)
@@ -1052,7 +1108,7 @@ async function refresh(root: HTMLElement): Promise<void> {
         if (!idToken) return
         const added = await addOrgMember(idToken, email)
         if (added) qaTrack('member_invited')
-        manageOrgAddError = added ? null : 'Something went wrong adding that member. Check the console for details.'
+        manageOrgAddError = added ? null : 'Something went wrong adding that member. Please try again.'
         await refreshOrgMembers(root)
       },
       onCreateOrgTab: (name: string) =>
@@ -1096,7 +1152,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           }
           promptFormError = created
             ? null
-            : 'Something went wrong adding that prompt. Check the console for details.'
+            : 'Something went wrong adding that prompt. Please try again.'
         }),
       onUpdatePrompt: (id, data) =>
         runOrgWrite(root, async (idToken) => {
@@ -1108,7 +1164,7 @@ async function refresh(root: HTMLElement): Promise<void> {
           if (updated) editingPromptId = null
           promptFormError = updated
             ? null
-            : 'Something went wrong saving that prompt. Check the console for details.'
+            : 'Something went wrong saving that prompt. Please try again.'
         }),
       onDeletePrompt: async (id: string) => {
         const prompt = orgPrompts.find((p) => p.id === id)
@@ -1178,6 +1234,7 @@ async function refresh(root: HTMLElement): Promise<void> {
         void refresh(root)
       },
       room: rooms.view(),
+      onOpenNarrowWindow: openNarrowWindow,
       onOpenRoomHost: () => {
         view = { mode: 'room-host' }
         void refresh(root)
@@ -1198,10 +1255,11 @@ async function refresh(root: HTMLElement): Promise<void> {
       },
       QA_ENABLED ? { buildLabel: QA_BUILD_LABEL, feedback: feedbackState } : null,
     )
-    if (focusHandleId) {
-      const handles = Array.from(root.querySelectorAll<HTMLElement>('.drag-handle'))
-      handles.find((el) => el.dataset.buttonId === focusHandleId)?.focus()
-      focusHandleId = null
+    restoreButtonFocus(root, focused)
+    if (focusRowId) {
+      const rows = Array.from(root.querySelectorAll<HTMLElement>('.button-row-name'))
+      rows.find((el) => el.dataset.buttonId === focusRowId)?.focus()
+      focusRowId = null
     }
     restoreTyping(root, typing)
     // A tab name being typed in place takes focus, with the text selected
@@ -1215,7 +1273,7 @@ async function refresh(root: HTMLElement): Promise<void> {
     }
   } catch (error) {
     console.error('[Claude Tools] failed to load buttons', error)
-    root.textContent = 'Something went wrong loading your prompts. Check the console for details.'
+    root.textContent = 'Something went wrong loading your prompts. Please try again.'
   }
 }
 

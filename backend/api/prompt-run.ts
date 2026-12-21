@@ -3,6 +3,8 @@ import { neon } from '@neondatabase/serverless'
 import { resolveEmail } from '../lib/resolve-email.js'
 import { checkRateLimit } from '../lib/rate-limit.js'
 import { resolveActiveMembership } from '../lib/resolve-membership.js'
+import { orgQuery } from '../lib/org-query.js'
+import { isUuid } from '../lib/rooms.js'
 
 const sql = neon(process.env.DATABASE_URL ?? '')
 
@@ -33,8 +35,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 
   const body = (req.body ?? {}) as { promptId?: unknown }
-  if (typeof body.promptId !== 'string' || body.promptId.length === 0) {
-    res.status(400).json({ error: 'promptId is required' })
+  if (!isUuid(body.promptId)) {
+    res.status(400).json({ error: 'a valid promptId is required' })
     return
   }
   const promptId = body.promptId
@@ -47,9 +49,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return
     }
 
-    const promptRows = (await sql`
+    const promptRows = await orgQuery(sql, orgId, sql`
       SELECT 1 FROM prompts WHERE id = ${promptId} AND org_id = ${orgId}
-    `) as unknown[]
+    `)
     if (promptRows.length === 0) {
       res.status(404).json({ error: 'prompt not found in this organization' })
       return

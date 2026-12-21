@@ -6,6 +6,35 @@ import type { BrowserContext } from '@playwright/test'
 // https://claude.ai/, intercepted here so no real account is needed).
 // Checks the box takes its colours from claude.ai's theme instead of
 // always being a dark box.
+//
+// The usage feature is switched off in normal builds. To test it:
+//   AIRE_USAGE=1 pnpm exec vite build --outDir dist-usage
+//   AIRE_USAGE=1 E2E_DIST=../dist-usage pnpm exec playwright test usage
+const USAGE_BUILD = process.env.AIRE_USAGE === '1'
+test.beforeEach(({}, info) => {
+  test.skip(USAGE_BUILD === info.title.startsWith('usage is off'), 'needs the other kind of build')
+})
+
+test('usage is off: no box, and no site is asked for usage', async ({ context }) => {
+  await context.addCookies([{ name: 'lastActiveOrg', value: 'org-test', domain: 'claude.ai', path: '/' }])
+  const requests: string[] = []
+  for (const host of ['claude.ai', 'chatgpt.com']) {
+    await context.route(`https://${host}/**`, (route) => {
+      requests.push(new URL(route.request().url()).pathname)
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><body><nav aria-label="Chat history"><div class="group/nav-section" data-testid="sidebar-recents">Recents</div></nav></body>`,
+      })
+    })
+    const page = await context.newPage()
+    const loaded = page.waitForEvent('console', (m) => m.text().includes('content script loaded'))
+    await page.goto(`https://${host}/`)
+    await loaded
+    await page.waitForTimeout(1500)
+    await expect(page.locator('#claude-tools-usage-widget')).toHaveCount(0)
+  }
+  expect(requests.filter((path) => /usage|session|init/.test(path))).toEqual([])
+})
 
 const USAGE = {
   limits: [

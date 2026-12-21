@@ -47,7 +47,7 @@ test('a skill button shows the / badge and inserts as typed', async ({ sidepanel
   await expect(row.locator('.skill-badge')).toHaveText('/')
 })
 
-test('reorders buttons with the keyboard (Arrow Down on the drag handle)', async ({ sidepanel: page }) => {
+test('reorders prompts with the keyboard, the ⋯ menu and by dragging', async ({ sidepanel: page }) => {
   for (const name of ['First', 'Second']) {
     await page.getByRole('button', { name: /add prompt/i }).click()
     await page.getByRole('button', { name: /write your own/i }).click()
@@ -59,10 +59,94 @@ test('reorders buttons with the keyboard (Arrow Down on the drag handle)', async
   const namesInOrder = () => page.locator('.button-row-name').allInnerTexts()
   await expect.poll(namesInOrder).toEqual(['First', 'Second'])
 
-  await page.getByRole('button', { name: /reorder first/i }).focus()
-  await page.keyboard.press('ArrowDown')
-
+  await page.getByRole('button', { name: 'Run First' }).focus()
+  await page.keyboard.press('Alt+ArrowDown')
   await expect.poll(namesInOrder).toEqual(['Second', 'First'])
+  // Focus follows the prompt, so it can be moved again straight away.
+  await expect(page.getByRole('button', { name: 'Run First' })).toBeFocused()
+  await page.keyboard.press('Alt+ArrowUp')
+  await expect.poll(namesInOrder).toEqual(['First', 'Second'])
+
+  await page.getByRole('button', { name: 'More actions for First' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Move up' })).toBeDisabled()
+  await page.getByRole('menuitem', { name: 'Move down' }).click()
+  await expect.poll(namesInOrder).toEqual(['Second', 'First'])
+
+  await page.getByRole('button', { name: 'Run First' }).dragTo(page.getByRole('button', { name: 'Run Second' }), {
+    targetPosition: { x: 20, y: 2 },
+  })
+  await expect.poll(namesInOrder).toEqual(['First', 'Second'])
+})
+
+test('keyboard: arrows move along the tabs and through a ⋯ menu, keeping focus', async ({ sidepanel: page }) => {
+  for (const name of ['Second', 'Third']) {
+    await page.getByRole('button', { name: 'Add tab' }).click()
+    await expect(page.getByRole('textbox', { name: /tab name/i })).toBeFocused()
+    await page.keyboard.type(name)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('tab', { name })).toBeVisible()
+  }
+  await page.getByRole('tab', { name: 'General' }).click()
+  await expect(page.getByRole('tab', { name: 'General' })).toBeFocused()
+  for (const name of ['Second', 'Third']) {
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('tab', { name })).toBeFocused()
+  }
+
+  await page.getByRole('button', { name: 'Tab options for Third' }).click()
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Most used first' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Rename tab' })).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(page.getByRole('menuitem', { name: 'Delete tab Third' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+})
+
+test('narrow: nothing is cut off at 240px, and Settings opens the slim window', async ({ sidepanel: page, context }) => {
+  await page.setViewportSize({ width: 240, height: 640 })
+  // The tab row scrolls by design; nothing else may be wider than the page.
+  const cutOff = () =>
+    page.evaluate(() => {
+      const limit = document.documentElement.clientWidth
+      return Array.from(document.querySelectorAll<HTMLElement>('#app *'))
+        .filter((el) => !el.closest('.folder-tabs-row, .sr-only, [popover]') && el.getBoundingClientRect().right > limit + 0.5)
+        .map((el) => `${el.tagName}.${el.className}`)
+    })
+
+  await page.getByRole('button', { name: /add prompt/i }).click()
+  await expect(page.getByRole('heading', { name: /add prompts to/i })).toBeVisible()
+  expect(await cutOff(), 'library').toEqual([])
+  await page.getByRole('button', { name: /write your own/i }).click()
+  await page.getByLabel('Name').fill('A very long prompt name that would never fit on one line in here')
+  await page.getByRole('textbox', { name: 'Prompt' }).fill('text')
+  expect(await cutOff(), 'edit form').toEqual([])
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('.button-row')).toBeVisible()
+  expect(await cutOff(), 'prompt list').toEqual([])
+  await page.getByRole('button', { name: 'Join room' }).click()
+  await expect(page.getByRole('textbox', { name: 'Room code' })).toBeVisible()
+  expect(await cutOff(), 'join room').toEqual([])
+  await page.getByRole('button', { name: 'Back to prompts' }).click()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  expect(await cutOff(), 'settings').toEqual([])
+
+  // Note the width Chrome gives the window: Playwright resizes every new
+  // window to its own viewport a moment later.
+  await page.evaluate(() => {
+    const create = chrome.windows.create.bind(chrome.windows)
+    chrome.windows.create = (async (data: chrome.windows.CreateData) => {
+      const created = await create(data)
+      document.title = `width ${created?.width}`
+      return created
+    }) as typeof chrome.windows.create
+  })
+  const opened = context.waitForEvent('page')
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  const slim = await opened
+  await expect(slim.locator('.button-row')).toBeVisible()
+  await expect.poll(() => page.title()).toBe('width 240')
 })
 
 test('creating a tab and moving a button to it filters the list by tab', async ({ sidepanel: page }) => {
@@ -157,7 +241,7 @@ test('many tabs: the tab row scrolls with the mouse wheel and keeps its place', 
     await page.keyboard.press('Enter')
     await expect(page.getByRole('tab', { name: new RegExp(name) })).toBeVisible()
   }
-  const row = page.locator('.folder-tabs-row')
+  const row = page.locator('.folder-tabs-list')
   await expect.poll(() => row.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
 
   // The last-made tab is active and was brought into view; scroll back to the start.

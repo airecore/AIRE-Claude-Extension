@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const EXTENSION_PATH = fileURLToPath(new URL('../dist', import.meta.url))
+const EXTENSION_PATH = fileURLToPath(new URL(process.env.E2E_DIST ?? '../dist', import.meta.url))
 
 // Pinned via `key` in manifest.config.ts -- identical on every machine and
 // every build, which is the whole point of pinning it. Loading the real

@@ -33,25 +33,27 @@
 <main>
   <p class="eyebrow">AI Ready Tools Extension</p>
   <h1>Privacy Policy</h1>
-  <p class="muted">Last updated: 1 December 2026</p>
+  <p class="muted">Last updated: 21 December 2026</p>
 
   <p>The AI Ready Tools Extension adds a sidebar of saved prompts to Claude, ChatGPT, Microsoft Copilot and Google Gemini. Clicking one types it into that site's chat box for you to review; the extension never sends a message on your behalf. This page explains exactly what data the extension handles.</p>
 
   <h2>If you never sign in</h2>
-  <p>Your buttons, tabs, and settings are stored only in your browser. Nothing is sent to us or anyone else. The usage box shown on Claude, ChatGPT and Gemini is read from your own account on that site (Gemini's from its Usage page when you open it) and displayed locally; they are not sent anywhere while you are signed out. To read ChatGPT's usage, the extension asks ChatGPT for your own signed-in session, from your browser, the same way ChatGPT's own page does; that session never leaves your browser and is not stored. Gemini's numbers are kept in your browser, separately for each Google account, so the usage box can show them on other Gemini pages; they are replaced each time you open Gemini's Usage page.</p>
+  <p>Your buttons, tabs, and settings are stored only in your browser. Nothing is sent to us or anyone else, unless you join a training room (see below).</p>
 
   <h2>If you sign in to use an organisation</h2>
   <p>Signing in is optional and only needed for shared team prompts. When you sign in and are a member of an organisation, the following is stored on our servers:</p>
   <table>
     <tr><th>Data</th><th>Why</th><th>Who can see it</th></tr>
-    <tr><td>Your email address</td><td>To identify you and find or create your organisation</td><td>Your organisation's admins</td></tr>
+    <tr><td>Your email address</td><td>To identify you and find or create your organisation. If an admin invites you, they give us your address before you sign in</td><td>Your organisation's admins, and anyone you invite</td></tr>
     <tr><td>Your organisation membership (role, status, who invited you)</td><td>To show the right shared prompts and admin tools</td><td>Your organisation's admins</td></tr>
-    <tr><td>Your Claude and Gemini usage percentages (session or current, weekly, extra usage), and which site they are from</td><td>So admins can see whether the team is near its usage limits</td><td>Your organisation's admins</td></tr>
     <tr><td>How many times you have sent each shared prompt, and when you last did</td><td>So admins can see which shared prompts are useful</td><td>Your organisation's admins</td></tr>
     <tr><td>Shared prompts and tabs created by admins</td><td>So every member gets the same team prompts</td><td>Everyone in that organisation</td></tr>
     <tr><td>Organisation-wide daily run totals (no individual breakdown)</td><td>Team activity overview</td><td>Your organisation's admins</td></tr>
   </table>
-  <p>Usage percentages are reported only while you are signed in and an active member; reporting stops when you sign out or leave. If an admin invites you, nothing is shared until you accept the invite, and the invite says what joining shares. You can stop sharing your usage at any time with Settings → Share my usage with admins, without leaving the organisation.</p>
+  <p>Prompt counts are recorded only while you are signed in and an active member. They stop when you sign out or leave. If an admin invites you, nothing about what you do is shared until you accept, and the invite says what joining shares.</p>
+
+  <h2>Test versions</h2>
+  <p>Before its store release, the extension was given to testers as a separate download. While a tester is signed in, that version also sends us error reports and a record of which features they used, never prompts or conversations. Feedback a tester chooses to send is saved with their email address, and we may file it on GitHub. Test versions from before 21 December 2026 also showed how much of your Claude, ChatGPT or Gemini limit you had used, and shared Claude and Gemini percentages with your organisation's admins. The store version does none of this. To have test data deleted, email us.</p>
 
   <h2>Training rooms</h2>
   <p>A trainer can run a training room for a class. Joining one needs no account: you enter the room code and a name, and prompts the trainer sends appear in your sidebar. While a room exists, we store:</p>
@@ -62,7 +64,7 @@
     <tr><td>When your sidebar last checked the room, and which of the room's prompts you have used</td><td>So the trainer can see who is here and when the class has caught up</td><td>The trainer</td></tr>
     <tr><td>The prompts the trainer sends</td><td>So everyone in the room gets them</td><td>Everyone in the room</td></tr>
   </table>
-  <p>Even if you are signed in, joining a room does not share your email address or your usage with the trainer. A room closes 24 hours after it starts, or sooner if the trainer ends it, and is deleted with everything above 7 days after it closes. Leaving a room (Leave room in the sidebar) deletes your name and activity from it straight away, and the trainer can remove anyone. To keep a room's prompts, use Keep these prompts: they are copied into your own prompts, which stay in your browser.</p>
+  <p>Even if you are signed in, joining a room does not share your email address with the trainer. A room closes 24 hours after it starts, or sooner if the trainer ends it, and is deleted with everything above 7 days after it closes. Leaving a room (Leave room in the sidebar) deletes your name and activity from it straight away, and the trainer can remove anyone. To keep a room's prompts, use Keep these prompts: they are copied into your own prompts, which stay in your browser.</p>
 
   <h2>What we never collect</h2>
   <ul>
@@ -91,7 +93,7 @@
 
   <h2>Keeping and deleting your data</h2>
   <ul>
-    <li><strong>Leaving an organisation</strong> (Settings → Leave organisation), or being removed by an admin, deletes your membership, your reported usage, and your per-prompt run counts for that organisation.</li>
+    <li><strong>Leaving an organisation</strong> (Settings → Leave organisation), or being removed by an admin, deletes your membership and your per-prompt run counts for that organisation.</li>
     <li><strong>Signing out</strong> stops all reporting. Your sign-in token is stored in your browser and expires after 14 days.</li>
     <li><strong>Uninstalling</strong> the extension deletes everything stored in your browser.</li>
     <li>To delete your account or an entire organisation, contact us at the address below.</li>
@@ -99,13 +101,13 @@
 
   <h2>Permissions the extension asks for</h2>
   <ul>
-    <li><strong>Access to claude.ai</strong>: to type your prompts into the chat box and show your usage.</li>
-    <li><strong>Access to ChatGPT (chatgpt.com, chat.openai.com), Copilot (copilot.microsoft.com, copilot.com, copilot.cloud.microsoft and Microsoft 365 at m365.cloud.microsoft) and Gemini (gemini.google.com)</strong>: to type your prompts into their chat boxes when you click a prompt, and on ChatGPT and Gemini to show your usage. On Microsoft 365 the sidebar only works on Copilot's chat (m365.cloud.microsoft/chat); nothing is typed or read on its other pages.</li>
+    <li><strong>Access to claude.ai</strong>: to type a prompt into the chat box when you click it.</li>
+    <li><strong>Access to ChatGPT (chatgpt.com, chat.openai.com), Copilot (copilot.microsoft.com, copilot.com, copilot.cloud.microsoft and Microsoft 365 at m365.cloud.microsoft) and Gemini (gemini.google.com)</strong>: to type your prompts into their chat boxes when you click a prompt. On Microsoft 365 the sidebar only works on Copilot's chat (m365.cloud.microsoft/chat); nothing is typed or read on its other pages.</li>
     <li><strong>Scripting</strong>: if a chat tab was already open before the extension was installed or updated, to load the extension's own script into that tab when you click a prompt, instead of asking you to reload the page.</li>
     <li><strong>Storage</strong>: to keep your buttons and settings in your browser.</li>
     <li><strong>Side panel</strong>: to show the sidebar.</li>
     <li><strong>Identity</strong>: to open the optional sign-in window.</li>
-    <li><strong>Our server and sign-in provider</strong>: used only when you sign in.</li>
+    <li><strong>Our server</strong>: used only when you sign in or join a training room.</li>
   </ul>
 
   <h2>Changes</h2>

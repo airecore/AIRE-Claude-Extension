@@ -40,7 +40,7 @@ async function parseErrorMessage(response: Response): Promise<string> {
   } catch {
     // fall through to the generic message below
   }
-  return 'Something went wrong. Check the console for details.'
+  return 'Something went wrong. Please try again.'
 }
 
 export async function fetchOrgMembers(idToken: string): Promise<OrgMember[] | null> {
@@ -96,7 +96,7 @@ export async function removeOrgMember(
   email: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const response = await postMemberAction(idToken, { action: 'remove', email })
-  if (!response) return { ok: false, error: 'Something went wrong. Check the console for details.' }
+  if (!response) return { ok: false, error: 'Something went wrong. Please try again.' }
   return response.ok ? { ok: true } : { ok: false, error: await parseErrorMessage(response) }
 }
 
@@ -111,6 +111,6 @@ export async function setOrgMemberRole(
   role: 'director' | 'member',
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const response = await postMemberAction(idToken, { action: 'set-role', email, role })
-  if (!response) return { ok: false, error: 'Something went wrong. Check the console for details.' }
+  if (!response) return { ok: false, error: 'Something went wrong. Please try again.' }
   return response.ok ? { ok: true } : { ok: false, error: await parseErrorMessage(response) }
 }

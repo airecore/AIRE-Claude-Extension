@@ -1,7 +1,7 @@
 {
   "name": "claude-tools-sidebar",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.2",
   "type": "module",
   "packageManager": "pnpm@11.2.2",
   "engines": {
@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "bump": "npm version patch --no-git-tag-version",
     "build": "tsc --noEmit && vite build",
     "update": "git pull --ff-only && pnpm install && pnpm run build",
     "build:extension": "pnpm run build && node scripts/copy-extension.mjs",

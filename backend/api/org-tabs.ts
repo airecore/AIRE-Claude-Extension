@@ -4,6 +4,8 @@ import { resolveEmail } from '../lib/resolve-email.js'
 import { resolveDirectorContext } from '../lib/require-director.js'
 import { nextSortOrder, canDeleteTab, pickFallbackTabId, applyTabReorder } from '../lib/org-tab-helpers.js'
 import { withRateLimit } from '../lib/with-rate-limit.js'
+import { orgQuery } from '../lib/org-query.js'
+import { MAX_NAME, requiredText } from '../lib/limits.js'
 
 const sql = neon(process.env.DATABASE_URL ?? '')
 
@@ -40,16 +42,16 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     const tabId = typeof req.query.id === 'string' ? req.query.id : null
 
     if (req.method === 'POST') {
-      const body = req.body as { name?: unknown; emoji?: unknown; action?: unknown; orderedIds?: unknown }
+      const body = (req.body ?? {}) as { name?: unknown; emoji?: unknown; action?: unknown; orderedIds?: unknown }
 
       if (body.action === 'reorder') {
         if (!Array.isArray(body.orderedIds) || !body.orderedIds.every((x) => typeof x === 'string')) {
           res.status(400).json({ error: 'orderedIds must be an array of strings' })
           return
         }
-        const current = (await sql`
+        const current = await orgQuery<{ id: string }>(sql, orgId, sql`
           SELECT id FROM org_tabs WHERE org_id = ${orgId} ORDER BY sort_order ASC
-        `) as { id: string }[]
+        `)
         const finalOrder = applyTabReorder(
           current.map((t) => t.id),
           body.orderedIds as string[],
@@ -65,19 +67,20 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
         return
       }
 
-      if (typeof body.name !== 'string' || body.name.trim().length === 0) {
-        res.status(400).json({ error: 'name is required' })
+      const name = requiredText(body.name, MAX_NAME)
+      if (!name) {
+        res.status(400).json({ error: `name must be 1 to ${MAX_NAME} characters` })
         return
       }
       const emoji =
         typeof body.emoji === 'string' && body.emoji.trim().length > 0 ? body.emoji.trim().slice(0, 8) : null
-      const orders = (await sql`
+      const orders = await orgQuery<{ sort_order: number }>(sql, orgId, sql`
         SELECT sort_order FROM org_tabs WHERE org_id = ${orgId}
-      `) as { sort_order: number }[]
+      `)
       await sql.transaction([
         sql`SELECT set_config('app.current_org_id', ${orgId}, true)`,
         sql`INSERT INTO org_tabs (org_id, name, emoji, sort_order)
-            VALUES (${orgId}, ${body.name.trim()}, ${emoji}, ${nextSortOrder(orders.map((r) => r.sort_order))})`,
+            VALUES (${orgId}, ${name}, ${emoji}, ${nextSortOrder(orders.map((r) => r.sort_order))})`,
       ])
       res.status(201).json({ ok: true })
       return
@@ -88,9 +91,9 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
       res.status(400).json({ error: 'tab id is required' })
       return
     }
-    const tabs = (await sql`
+    const tabs = await orgQuery<{ id: string }>(sql, orgId, sql`
       SELECT id FROM org_tabs WHERE org_id = ${orgId} ORDER BY sort_order ASC
-    `) as { id: string }[]
+    `)
     if (!tabs.some((t) => t.id === tabId)) {
       res.status(404).json({ error: 'tab not found' })
       return
@@ -112,14 +115,15 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     }
 
     // PATCH
-    const body = req.body as { name?: unknown; emoji?: unknown }
+    const body = (req.body ?? {}) as { name?: unknown; emoji?: unknown }
     const updates: { name?: string; emoji?: string | null } = {}
     if (body.name !== undefined) {
-      if (typeof body.name !== 'string' || body.name.trim().length === 0) {
-        res.status(400).json({ error: 'name must be a non-empty string' })
+      const name = requiredText(body.name, MAX_NAME)
+      if (!name) {
+        res.status(400).json({ error: `name must be 1 to ${MAX_NAME} characters` })
         return
       }
-      updates.name = body.name.trim()
+      updates.name = name
     }
     if (body.emoji !== undefined) {
       updates.emoji =

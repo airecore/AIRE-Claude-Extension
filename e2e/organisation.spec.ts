@@ -142,7 +142,7 @@ test('an invited person sees who invited them and can accept, landing as a membe
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByText('director@acme.test invited you to join Acme Inc.')).toBeVisible()
-  await expect(page.locator('.settings-hint').getByText(/percentages only, never your chats/)).toBeVisible()
+  await expect(page.locator('.settings-hint').getByText(/how often you use each shared prompt/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Accept invite' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Decline' })).toBeVisible()
 
@@ -251,6 +251,7 @@ test('a failed save keeps the shared prompt form filled in', async ({ context })
 })
 
 test('joining says usage is shared with admins, and a member can turn that off', async ({ context }) => {
+  test.skip(process.env.AIRE_USAGE !== '1', 'the usage feature is off in normal builds (see usage-widget.spec.ts)')
   const page = await openMockedSidepanel(context, {
     email: 'member@acme.test',
     orgSession: { state: 'active', org: { id: 'org-1', name: 'Acme Inc' }, role: 'member' },

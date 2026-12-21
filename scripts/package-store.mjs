@@ -1,6 +1,7 @@
 // Builds the Chrome Web Store package: `pnpm run build:store`.
 // Same build as `pnpm run build`, minus the pinned `key` (see
-// manifest.config.ts), zipped from dist/ into aire-extension-<version>.zip.
+// manifest.config.ts), zipped into aire-extension-<version>.zip. Built in
+// its own folder, so the unpacked dist/ you have loaded is left alone.
 import { execSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -8,20 +9,31 @@ import { deflateRawSync } from 'node:zlib'
 
 const run = (cmd, env = {}) => execSync(cmd, { stdio: 'inherit', env: { ...process.env, ...env } })
 
-run('npx tsc --noEmit')
-run('npx vite build', { AIRE_STORE_BUILD: '1' })
+const DIST = 'dist-store'
 
-const manifest = JSON.parse(readFileSync('dist/manifest.json', 'utf8'))
+run('npx tsc --noEmit')
+run(`npx vite build --outDir ${DIST}`, { AIRE_STORE_BUILD: '1' })
+
+const manifest = JSON.parse(readFileSync(DIST + '/manifest.json', 'utf8'))
 if (manifest.key) throw new Error('store build still has a `key` -- the Web Store would reject it')
 
 // Tester QA logging must not ship to the store (see vite.config.ts). The
 // QA endpoints only appear in the bundle when it is switched on.
-for (const file of readdirSync('dist/assets')) {
+for (const file of readdirSync(DIST + '/assets')) {
+  if (file.endsWith('.woff2') && process.env.AIRE_LICENSED_FONTS !== '1') {
+    throw new Error(`store build contains the demo font (${file}) -- see vite.config.ts`)
+  }
   if (!file.endsWith('.js')) continue
-  const code = readFileSync(join('dist/assets', file), 'utf8')
+  const code = readFileSync(join(DIST + '/assets', file), 'utf8')
   if (code.includes('/api/qa-events') || code.includes('/api/qa-feedback')) {
     throw new Error(`store build still contains tester QA logging (${file})`)
   }
+}
+
+// A development sign-in instance lets anyone verify test addresses, so it
+// must not reach the public. The zip is still made, for a draft upload.
+if (/\.clerk\.accounts\.dev/.test(readFileSync('src/shared/auth/providers.ts', 'utf8'))) {
+  console.warn('\nWARNING: still using the Clerk DEVELOPMENT instance (src/shared/auth/providers.ts). Do not submit this for review.')
 }
 
 // Minimal zip writer (deflate, no dependency): the OS zip tools differ per
@@ -41,8 +53,8 @@ const files = (dir) =>
 const local = []
 const central = []
 let offset = 0
-for (const path of files('dist')) {
-  const name = Buffer.from(relative('dist', path).split(sep).join('/'))
+for (const path of files(DIST)) {
+  const name = Buffer.from(relative(DIST, path).split(sep).join('/'))
   const data = readFileSync(path)
   const packed = deflateRawSync(data)
   const crc = crc32(data)

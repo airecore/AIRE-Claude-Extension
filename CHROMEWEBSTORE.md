@@ -1,6 +1,6 @@
 # Store Listing — AI Ready Tools Extension (Chrome Web Store and Edge Add-ons)
 
-> Last Updated: 2026-11-30. Everything the Chrome Developer Dashboard asks
+> Last Updated: 2026-12-21. Everything the Chrome Developer Dashboard asks
 > for, ready to copy-paste. Items marked **NEEDED** come from the company
 > owner; see [Before launch](README.md#before-launch--what-is-still-needed) in the README.
 
@@ -28,14 +28,11 @@ TEAM PROMPTS (OPTIONAL)
 Sign in to share one prompt library with your organisation.
 Admins publish shared prompts in tabs such as Sales and Support, and every member gets them instantly alongside their own.
 Invite teammates by email. Nobody joins a team without accepting the invite, and colleagues at your company's email domain can ask to join for an admin to approve.
-Admins see which shared prompts get used and each member's Claude and Gemini usage levels, to keep the library useful and spot when the team is close to its limits.
+Admins see which shared prompts get used and how often each member uses them, to keep the library useful.
 
 TRAINING ROOMS
 In a class, the trainer shows a room code. Click Join room, enter the code and your name (no account needed), and every prompt the trainer sends appears at the top of your sidebar, ready to use on whichever AI site you prefer. Keep the prompts afterwards with one click.
 Trainers sign in, start a room, show its code full-screen on the projector, and see who has joined and how many people have used each prompt. Rooms close after 24 hours.
-
-YOUR USAGE AT A GLANCE
-A small usage box in the site's own sidebar shows how much of your plan you have used: session and weekly limits on Claude, current and weekly limits on Gemini, and uses left per feature (such as deep research and images) on ChatGPT. It is read from your own account in your browser and styled to match each site. Copilot does not show usage, so it has no box.
 
 HOW TO USE IT
 1. Open Claude, ChatGPT, Copilot or Gemini and click the AIRE icon in the toolbar to open the sidebar.
@@ -43,7 +40,7 @@ HOW TO USE IT
 3. Click the prompt any time to put its text in the chat box. Review it, then send.
 
 PRIVACY
-Your own prompts never leave your browser. If you sign in for team features, your email, membership, usage percentages and shared-prompt run counts are stored so your organisation's admins can see them; members can switch off usage sharing in Settings, and leaving the organisation deletes that data. In a training room, the trainer sees only the name you enter and which room prompts you use; rooms are deleted a week after they close. The extension never reads or stores your AI conversations. Full details in the privacy policy.
+Your own prompts never leave your browser. If you sign in for team features, your email, membership and shared-prompt run counts are stored so your organisation's admins can see them. Leaving the organisation deletes that data. In a training room, the trainer sees only the name you enter and which room prompts you use; rooms are deleted a week after they close. The extension never reads or stores your AI conversations. Full details in the privacy policy.
 
 AI Ready Tools Extension is made by AIRE (getaiready.now). It is not affiliated with or endorsed by Anthropic, OpenAI, Microsoft or Google. Claude, ChatGPT, Copilot and Gemini are trademarks of their owners.
 ```
@@ -51,7 +48,7 @@ AI Ready Tools Extension is made by AIRE (getaiready.now). It is not affiliated 
 **Category**: Productivity (Workflow & Planning)
 
 **Single Purpose**
-A sidebar of saved prompts for AI chat sites (Claude, ChatGPT, Copilot, Gemini): it types the chosen prompt into the site's chat box and shows the user's own usage on that site, with optional sharing of prompts across an organisation and live training rooms that a trainer sends prompts into.
+A sidebar of saved prompts for AI chat sites (Claude, ChatGPT, Copilot, Gemini): it types the chosen prompt into the site's chat box, with optional sharing of prompts across an organisation and live training rooms that a trainer sends prompts into.
 
 **Primary Language**: English
 
@@ -71,8 +68,9 @@ Regenerate after UI changes with `pnpm run build && pnpm run store-assets`.
 | Marquee Promo Tile | 1400×560 | ⬜ Optional, not needed | |
 
 Screenshots use the real extension UI with demo data (fictional "Northwind"
-team). They show the bundled demo Alfabet font — regenerate after the
-licensed font is swapped in.
+team). The store build leaves out the demo Alfabet fonts and uses the
+system font. After the licensed fonts are swapped in, build with
+`AIRE_LICENSED_FONTS=1` and regenerate the screenshots.
 
 ## Permissions Justification
 
@@ -82,12 +80,11 @@ licensed font is swapped in.
 | `storage` | permissions | Stores the user's saved prompt buttons, tabs, sort preference and sign-in session locally in the browser so they persist between sessions. |
 | `identity` | permissions | Opens the optional sign-in window (OAuth) used only for the team prompt-sharing feature. Not used unless the user clicks Sign in. |
 | `scripting` | permissions | When the user clicks a prompt button in a supported chat tab that was already open before the extension was installed or updated, Chrome has not yet loaded the extension's own script into that tab. This permission lets the extension load that same script (the one its manifest already runs on those sites) so the prompt can be typed, instead of asking the user to reload the page. It only runs on the supported chat sites, after the user clicks a button. |
-| `https://claude.ai/*` | host_permissions | Types the user's chosen prompt into Claude's chat box when they click a button, and shows the user's own Claude usage levels in Claude's sidebar. |
-| `https://chatgpt.com/*`, `https://chat.openai.com/*` | host_permissions | Types the user's chosen prompt into ChatGPT's chat box when they click a button, and shows the user's own ChatGPT usage (uses left per feature) in ChatGPT's sidebar. |
+| `https://claude.ai/*` | host_permissions | Types the user's chosen prompt into Claude's chat box when they click a button. |
+| `https://chatgpt.com/*`, `https://chat.openai.com/*` | host_permissions | Types the user's chosen prompt into ChatGPT's chat box when they click a button. |
 | `https://copilot.microsoft.com/*`, `https://copilot.com/*`, `https://copilot.cloud.microsoft/*`, `https://m365.cloud.microsoft/*` | host_permissions | Types the user's chosen prompt into Microsoft Copilot's chat box (consumer and Microsoft 365) when they click a button. On `m365.cloud.microsoft`, the Microsoft 365 web hub, the side panel and typing are limited to Copilot's chat at `/chat`; the extension's script loads on the hub's other pages (Chrome can't match by path finely enough to exclude them) but finds no chat box there and does nothing. Nothing else is read or changed. |
-| `https://gemini.google.com/*` | host_permissions | Types the user's chosen prompt into Gemini's chat box when they click a button, and shows the user's own Gemini usage levels (read from Gemini's Usage page) in Gemini's sidebar. |
-| Backend URL (`API_BASE_URL`) | host_permissions | Our own server, used only for the optional team features: loading the organisation's shared prompts, membership, invites and admin analytics. |
-| Clerk sign-in host (`CLERK_DOMAIN`) | host_permissions | Our sign-in provider's token endpoint, called once when the user signs in to exchange the sign-in code for a session. |
+| `https://gemini.google.com/*` | host_permissions | Types the user's chosen prompt into Gemini's chat box when they click a button. |
+| Backend URL (`API_BASE_URL`) | host_permissions | Our own server, used only for the optional features: signing in, the organisation's shared prompts, membership, invites and admin analytics, and training rooms. |
 
 **Remote code**: No. All code is bundled in the package.
 
@@ -102,11 +99,11 @@ licensed font is swapped in.
 | Personally identifiable info | Yes (email address; in a training room, the display name the attendee types) | Yes, when signed in, or when joining a training room (the name only) | Identify the user, organisation membership, invites; show a trainer who has joined their room | Service providers only (Clerk, Vercel, Neon) |
 | Health info | No | | | |
 | Financial info | No | | | |
-| Authentication info | Yes (sign-in session token; on ChatGPT, the user's own ChatGPT session is read in the browser) | Our session token: stored locally and sent to our server to authenticate requests. The ChatGPT session: used only in the browser to ask ChatGPT for the user's own usage, the same call ChatGPT's page makes; never stored or sent to us | Keep the user signed in; show ChatGPT usage | No |
+| Authentication info | Yes (our own sign-in session token) | Stored locally and sent to our server to authenticate requests | Keep the user signed in | No |
 | Personal communications | No | | | |
-| Location | No (IP address used only for 1-day rate limiting) | | | |
+| Location | **CHECK**: the server uses IP addresses for short-lived rate limiting, never to work out where someone is. Chrome's form lists IP address as an example under Location, so ticking it is the cautious answer | | | |
 | Web history | No | | | |
-| User activity | Yes (count of shared-prompt sends; Claude and Gemini usage percentages; in a training room, which room prompts the attendee used and when their sidebar last checked in) | Yes, when signed in and an active member who has not switched sharing off (told before joining; switch in Settings) | Admin analytics for the organisation | No |
+| User activity | Yes (count of shared-prompt sends; in a training room, which room prompts the attendee used and when their sidebar last checked in) | Yes, when signed in and an active member (told before joining), or in a training room | Admin analytics for the organisation; showing a trainer how the class is going | No |
 | Website content | No (conversation content is never read or sent) | | | |
 
 ### Data Use Certification
@@ -139,7 +136,7 @@ rollout, or Unlisted (anyone with the link). Public later if wanted.
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.0.0 | 2026-12-01 | First store release: personal prompt library for Claude, ChatGPT, Copilot and Gemini, team prompt sharing with invites, admin analytics, training rooms. | Draft |
+| 1.0.2 | 2026-12-21 | First store release: personal prompt library for Claude, ChatGPT, Copilot and Gemini, team prompt sharing with invites, admin analytics, training rooms. | Draft |
 
 ## Review Notes
 
@@ -154,8 +151,8 @@ extension ID, its Clerk redirect URI, then submit.
 No account is needed for the main feature.
 1. Open https://claude.ai, https://chatgpt.com, https://copilot.com or https://gemini.google.com and sign in to that site with any account.
 2. Click the AI Ready Tools icon in the toolbar. The sidebar opens.
-3. Click "+ Add prompt", pick any prompt from the library, then click Run. The text appears in the site's chat box. Nothing is sent: press Send yourself.
-4. The "Usage" box in the site's left sidebar shows your own usage on Claude, ChatGPT and Gemini (on Gemini, open Settings > Usage limits once first).
+3. Click "+ Add prompt", click Add next to any prompt in the library, then click Back.
+4. Click the prompt's name. The text appears in the site's chat box. Nothing is sent: press Send yourself.
 Team features (optional): Settings > Sign in with the test account below, using the emailed code.
 Training rooms (optional): signed in, open Settings > Start a training room, name it and click Start room. In a second browser profile (no account needed), click Join room and enter the code shown, with any name. Prompts sent from the first profile appear in the second within a few seconds.
 Test account: NEEDED (a reviewer login on the production sign-in)

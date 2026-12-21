@@ -45,6 +45,21 @@ describe('verifyClerkTokenWith', () => {
     expect(await verifyClerkTokenWith(token, ISSUER, findKey, NOW)).toBeNull()
   })
 
+  it('rejects a token with no expiry', async () => {
+    const token = makeToken({ iss: ISSUER, email: 'a@b.com' })
+    expect(await verifyClerkTokenWith(token, ISSUER, findKey, NOW)).toBeNull()
+  })
+
+  it('rejects a token issued to another app on the same instance', async () => {
+    const claims = { iss: ISSUER, email: 'a@b.com', exp: NOW + 3600 }
+    const verify = (aud: unknown) =>
+      verifyClerkTokenWith(makeToken({ ...claims, aud }), ISSUER, findKey, NOW, 'our-client')
+    expect(await verify('our-client')).toBe('a@b.com')
+    expect(await verify(['our-client'])).toBe('a@b.com')
+    expect(await verify('other-client')).toBeNull()
+    expect(await verify(undefined)).toBeNull()
+  })
+
   it('rejects email_verified: false', async () => {
     const token = makeToken({ iss: ISSUER, email: 'a@b.com', email_verified: false, exp: NOW + 3600 })
     expect(await verifyClerkTokenWith(token, ISSUER, findKey, NOW)).toBeNull()

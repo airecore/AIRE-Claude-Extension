@@ -1,6 +1,7 @@
 import type { OrgMember } from '../shared/org-members'
 import type { OrgPrompt, OrgTab } from '../shared/org-prompts'
 import type { OrgUsageSnapshot } from '../shared/usage-report'
+import { USAGE_ENABLED } from '../shared/usage-sharing'
 import { CHAT_SITES } from '../shared/sites'
 import type { OrgAnalytics } from '../shared/org-analytics'
 import { joinTabLabel, splitTabLabel } from '../shared/tab-label'
@@ -309,6 +310,7 @@ function renderSharedTabs(state: ManageOrgState, context: ManageOrganisationCont
   addInput.type = 'text'
   addInput.required = true
   addInput.placeholder = 'New shared tab name'
+  addInput.maxLength = 40
   addForm.appendChild(addInput)
   const addButton = document.createElement('button')
   addButton.type = 'submit'
@@ -456,6 +458,7 @@ function renderPrompts(state: ManageOrgState, context: ManageOrganisationContext
   const nameInput = document.createElement('input')
   nameInput.type = 'text'
   nameInput.required = true
+  nameInput.maxLength = 120
   nameInput.value = draft.name
   nameInput.addEventListener('input', () => {
     draft.name = nameInput.value
@@ -469,6 +472,7 @@ function renderPrompts(state: ManageOrgState, context: ManageOrganisationContext
   const textInput = document.createElement('textarea')
   textInput.required = true
   textInput.rows = 6
+  textInput.maxLength = 20000
   textInput.value = draft.text
   textInput.addEventListener('input', () => {
     draft.text = textInput.value
@@ -672,6 +676,14 @@ export function renderManageOrganisation(
   const container = document.createElement('div')
   container.className = 'manage-org'
 
+  // At the top, like every other screen: this one is long.
+  const back = document.createElement('button')
+  back.type = 'button'
+  back.className = 'settings-back-button'
+  back.innerHTML = '<span class="gi" aria-hidden="true">←</span> Back'
+  back.addEventListener('click', context.onBack)
+  container.appendChild(back)
+
   const heading = document.createElement('h2')
   heading.className = 'settings-heading'
   heading.textContent = 'Manage Organisation'
@@ -681,14 +693,7 @@ export function renderManageOrganisation(
   container.appendChild(renderSharedTabs(state, context))
   container.appendChild(renderPrompts(state, context))
   container.appendChild(renderAnalytics(state))
-  container.appendChild(renderUsageSnapshots(state))
-
-  const back = document.createElement('button')
-  back.type = 'button'
-  back.className = 'settings-back-button'
-  back.innerHTML = '<span class="gi">←</span> Back'
-  back.addEventListener('click', context.onBack)
-  container.appendChild(back)
+  if (USAGE_ENABLED) container.appendChild(renderUsageSnapshots(state))
 
   return container
 }

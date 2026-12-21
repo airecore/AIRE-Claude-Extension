@@ -3,8 +3,14 @@ import { initUsageWidget, refreshWidget, siteUsage } from './usage-widget'
 import type { GetUsageRequest, InsertPromptRequest, PromptSentMessage } from '../shared/messages'
 import { installContentQaCapture, qaContentDefect } from './qa-report'
 
-const STALE_USAGE_MS = 60 * 60 * 1000
 import { contentSiteForHost as siteForHost } from './site-inputs'
+
+// Off unless built with AIRE_USAGE=1 (vite.config.ts). When off, the usage
+// code is left out of the bundle, so no site's usage is ever read. Checked
+// here rather than through src/shared/usage-sharing.ts: see qa-report.ts
+// for why this script shares no runtime module with the side panel.
+const USAGE_ENABLED = typeof __AIRE_USAGE__ !== 'undefined' && __AIRE_USAGE__ === true
+const STALE_USAGE_MS = 60 * 60 * 1000
 
 // The side panel adds this script to an already-open chat tab when it
 // can't reach one (src/shared/chat-tab.ts). If a live copy is already
@@ -35,13 +41,10 @@ function start(): void {
   // Tester build: record this script's own errors (never the site's own).
   installContentQaCapture()
 
-  console.log('[Claude Tools] content script loaded on', window.location.href)
+  console.debug('[Claude Tools] content script loaded')
 
-  // The usage box: Claude, ChatGPT and Gemini (Copilot shows no usage).
   const site = siteForHost(location.hostname)
-  initUsageWidget().catch((error) => {
-    console.debug('[Claude Tools] usage box could not start', error)
-  })
+  if (USAGE_ENABLED) startUsage(site?.id ?? 'claude')
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message || (message as InsertPromptRequest).type !== 'INSERT_PROMPT') return undefined
@@ -57,7 +60,7 @@ function start(): void {
             editables: document.querySelectorAll('[contenteditable="true"], textarea').length,
           })
         }
-        void refreshWidget()
+        if (USAGE_ENABLED) void refreshWidget()
         if (response.ok && runToken) {
           watchForSend(() => {
             const sent: PromptSentMessage = { type: 'PROMPT_SENT', runToken }
@@ -72,10 +75,18 @@ function start(): void {
         sendResponse({
           ok: false,
           error: 'insert_failed',
-          message: 'Something went wrong inserting the prompt. Check the console for details.',
+          message: 'Something went wrong inserting the prompt. Please try again.',
         })
       })
     return true
+  })
+}
+
+/** The usage box (Claude, ChatGPT and Gemini; Copilot shows no usage), and
+ * answering the side panel when it asks for the numbers. */
+function startUsage(siteId: string): void {
+  initUsageWidget().catch((error) => {
+    console.debug('[Claude Tools] usage box could not start', error)
   })
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -92,7 +103,7 @@ function start(): void {
         // organisation: the server stamps reports "updated now", so old
         // numbers would look current to admins.
         const stale = result.ok && result.savedAt !== undefined && Date.now() - result.savedAt > STALE_USAGE_MS
-        sendResponse(result.ok && !stale ? { ok: true, usage: result.usage, site: site?.id ?? 'claude' } : { ok: false })
+        sendResponse(result.ok && !stale ? { ok: true, usage: result.usage, site: siteId } : { ok: false })
       })
       .catch((error) => {
         console.error('[Claude Tools] unexpected error during fetchUsage', error)

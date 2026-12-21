@@ -42,6 +42,7 @@ export function renderOrgOnboarding(context: OrgOnboardingContext): HTMLElement 
   const nameInput = document.createElement('input')
   nameInput.type = 'text'
   nameInput.required = true
+  nameInput.maxLength = 120
   nameInput.value = draft.orgName
   nameInput.addEventListener('input', () => {
     draft.orgName = nameInput.value
