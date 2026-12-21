@@ -1,6 +1,7 @@
 import { installQaCapture, qaReportFromContent } from '../shared/qa/logger'
 import type { QaReportMessage } from '../shared/messages'
 import { siteForUrl } from '../shared/sites'
+import { USAGE_ENABLED } from '../shared/usage-sharing'
 
 // Tester build: errors here, and those the content script forwards, are
 // queued and then sent by the side panel.
@@ -15,7 +16,16 @@ chrome.runtime.onMessage.addListener((message: unknown, sender) => {
   return undefined
 })
 
-const SIDE_PANEL_PATH = 'src/sidepanel/index.html'
+// Storage holds the sign-in token. By default the script on the chat sites
+// could read it; it never needs to, so only the extension's own pages can.
+// (The usage box, when switched on, keeps Gemini's numbers in storage.)
+if (!USAGE_ENABLED) {
+  chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch((error) => {
+    console.error('[Claude Tools] failed to restrict storage access', error)
+  })
+}
+
+const SIDE_PANEL_PATH ='src/sidepanel/index.html'
 
 function updateSidePanelForTab(tab: chrome.tabs.Tab): void {
   if (tab.id === undefined) return
@@ -28,6 +38,8 @@ function updateSidePanelForTab(tab: chrome.tabs.Tab): void {
       enabled: isChatTab,
     })
     .catch((error) => {
+      // The tab was closed in the meantime: nothing to update.
+      if (/no tab with id/i.test(String(error))) return
       console.error('[Claude Tools] failed to update side panel options for tab', tab.id, error)
     })
 }

@@ -7,6 +7,7 @@ import { createPublicKey, verify as cryptoVerify } from 'node:crypto'
 
 const CLERK_ISSUER = (process.env.CLERK_ISSUER ?? '').replace(/\/+$/, '')
 const JWKS_TTL_MS = 10 * 60 * 1000
+const JWKS_REFRESH_COOLDOWN_MS = 30 * 1000
 
 interface Jwk {
   kid: string
@@ -51,6 +52,9 @@ export async function verifyClerkTokenWith(
   issuer: string,
   findKey: (kid: string) => Promise<Jwk | null>,
   nowSeconds: number = Math.floor(Date.now() / 1000),
+  /** Our OAuth client id. When set, a token issued to any other app on the
+   * same Clerk instance is refused. */
+  audience = '',
 ): Promise<string | null> {
   if (!issuer) return null
   const parts = token.split('.')
@@ -85,7 +89,8 @@ export async function verifyClerkTokenWith(
   }
   if (!signatureOk) return null
 
-  if (typeof payload.exp === 'number' && nowSeconds >= payload.exp) return null
+  if (audience && ![payload.aud].flat().includes(audience)) return null
+  if (typeof payload.exp !== 'number' || nowSeconds >= payload.exp) return null
   if (typeof payload.nbf === 'number' && nowSeconds < payload.nbf) return null
   const iss = typeof payload.iss === 'string' ? payload.iss.replace(/\/+$/, '') : ''
   if (iss !== issuer.replace(/\/+$/, '')) return null
@@ -106,8 +111,10 @@ export async function verifyClerkToken(token: string): Promise<string | null> {
     try {
       let keys = await fetchJwks(false)
       let match = keys.find((k) => k.kid === kid)
-      if (!match) {
-        keys = await fetchJwks(true) // key rotation -- refresh once
+      // Key rotation: refresh, but not again within 30 seconds, so a flood
+      // of tokens with made-up key ids can't become a flood of fetches.
+      if (!match && Date.now() - (jwksCache?.fetchedAt ?? 0) > JWKS_REFRESH_COOLDOWN_MS) {
+        keys = await fetchJwks(true)
         match = keys.find((k) => k.kid === kid)
       }
       return match ?? null
@@ -116,5 +123,5 @@ export async function verifyClerkToken(token: string): Promise<string | null> {
       return null
     }
   }
-  return verifyClerkTokenWith(token, CLERK_ISSUER, findKey)
+  return verifyClerkTokenWith(token, CLERK_ISSUER, findKey, undefined, process.env.CLERK_OAUTH_CLIENT_ID ?? '')
 }

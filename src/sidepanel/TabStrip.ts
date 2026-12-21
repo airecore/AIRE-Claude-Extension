@@ -1,5 +1,6 @@
 import type { ToolTab } from '../shared/types'
 import { joinTabLabel, splitTabLabel } from '../shared/tab-label'
+import { renderPopoverMenu } from './PopoverMenu'
 
 export interface TabStripContext {
   activeTabId: string | null
@@ -113,9 +114,11 @@ export function renderTabStrip(tabs: ToolTab[], context: TabStripContext): HTMLE
     button.setAttribute('aria-controls', FOLDER_PANEL_ID)
     button.tabIndex = isActive ? 0 : -1
     button.dataset.tabId = tab.id
-    button.title = 'Double-click to rename. Drag to reorder.'
+    // The full name first: a long one is cut short on the tab.
+    button.title = `${tab.name}. Double-click to rename. Drag to reorder.`
 
     const label = document.createElement('span')
+    label.className = 'folder-tab-label'
     label.textContent = joinTabLabel(tab.emoji, tab.name)
     button.appendChild(label)
 
@@ -169,31 +172,55 @@ export function renderTabStrip(tabs: ToolTab[], context: TabStripContext): HTMLE
   const addButton = document.createElement('button')
   addButton.type = 'button'
   addButton.className = 'folder-tab folder-tab-add'
-  addButton.innerHTML = '<span class="gi" aria-hidden="true">+</span> New'
+  addButton.innerHTML = '<span class="gi" aria-hidden="true">+</span>'
+  addButton.title = 'Add tab'
   addButton.setAttribute('aria-label', 'Add tab')
   addButton.addEventListener('click', context.onAdd)
 
-  // The add button sits beside the tablist, not inside it: a tablist may
-  // only contain tabs.
+  // The buttons sit beside the tablist, not inside it: a tablist may only
+  // contain tabs.
   const row = document.createElement('div')
   row.className = 'folder-tabs-row'
-  row.append(list, addButton)
-  // Many tabs overflow the row: a mouse wheel scrolls it sideways, and the
-  // scroll position survives the redraw after every click, with the active
-  // tab brought into view.
-  row.addEventListener('wheel', (event) => {
-    if (row.scrollWidth <= row.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+  row.appendChild(list)
+  if (tabs.length > VISIBLE_TABS) {
+    row.appendChild(
+      renderPopoverMenu(
+        'all-tabs',
+        `All ${tabs.length} tabs`,
+        tabs.map((tab) => ({
+          label: joinTabLabel(tab.emoji, tab.name),
+          checked: tab.id === context.activeTabId,
+          onSelect: () => context.onSelect(tab.id),
+        })),
+        '⌄',
+      ),
+    )
+  }
+  row.appendChild(addButton)
+
+  // Three tabs show at a time. The mouse wheel moves along them one whole
+  // tab at a time, and the position survives the redraw after every click,
+  // with the active tab brought into view.
+  let wheelTravel = 0
+  list.addEventListener('wheel', (event) => {
+    if (list.scrollWidth <= list.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
     event.preventDefault()
-    row.scrollLeft += event.deltaY
+    wheelTravel += event.deltaY
+    if (Math.abs(wheelTravel) < WHEEL_PER_TAB) return
+    list.scrollLeft += Math.sign(wheelTravel) * (list.clientWidth / VISIBLE_TABS)
+    wheelTravel = 0
   }, { passive: false })
-  row.addEventListener('scroll', () => {
-    lastScrollLeft = row.scrollLeft
+  list.addEventListener('scroll', () => {
+    lastScrollLeft = list.scrollLeft
   })
   requestAnimationFrame(() => {
-    row.scrollLeft = lastScrollLeft
+    list.scrollLeft = lastScrollLeft
     list.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   })
   return row
 }
 
+/** Tabs on screen at once. Keep in step with .folder-tabs-list in style.css. */
+const VISIBLE_TABS = 3
+const WHEEL_PER_TAB = 50
 let lastScrollLeft = 0

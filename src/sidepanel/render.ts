@@ -133,6 +133,7 @@ export interface RenderContext {
   /** Training rooms (room-controller.ts). */
   room: RoomView
   onOpenRoomHost: () => void
+  onOpenNarrowWindow: () => void
 }
 
 export function withMovedId(
@@ -262,6 +263,7 @@ export function renderApp(
         onCheckInvites: context.onCheckInvites,
         checkingInvites: settingsState.checkingInvites,
         onOpenRoomHost: context.onOpenRoomHost,
+        onOpenNarrowWindow: context.onOpenNarrowWindow,
       }),
     )
     return
@@ -303,11 +305,12 @@ export function renderApp(
   }
 
   // Settings lives in the wordmark row, labelled, so nobody has to guess
-  // what a bare gear means.
+  // what a bare gear means. In a very narrow window only the gear shows.
   const settingsButton = document.createElement('button')
   settingsButton.type = 'button'
   settingsButton.className = 'icon-button settings-button'
-  settingsButton.innerHTML = '<span class="gi" aria-hidden="true">⚙</span> Settings'
+  settingsButton.title = 'Settings'
+  settingsButton.innerHTML = '<span class="gi" aria-hidden="true">⚙</span><span class="settings-button-label">Settings</span>'
   settingsButton.addEventListener('click', context.onOpenSettings)
   const headerActions = document.createElement('div')
   headerActions.className = 'app-header-actions'
@@ -365,38 +368,37 @@ export function renderApp(
   // (manual order or most-used) by main.ts.
   const visibleButtons = buttons
 
-  const panelHead = document.createElement('div')
-  panelHead.className = 'folder-head'
+  // The active tab already shows this name and count, so the heading is for
+  // screen readers only.
   const title = document.createElement('h2')
-  title.className = 'folder-title'
+  title.className = 'folder-title sr-only'
   title.textContent = activeTab
     ? activeTab.emoji
       ? `${activeTab.emoji} ${activeTab.name}`
       : activeTab.name
     : 'Your prompts'
-  panelHead.appendChild(title)
-  const count = document.createElement('span')
-  count.className = 'folder-count'
-  count.textContent = visibleButtons.length === 1 ? '1 prompt' : `${visibleButtons.length} prompts`
-  panelHead.appendChild(count)
+  panel.appendChild(title)
 
-  const headActions = document.createElement('div')
-  headActions.className = 'folder-head-actions'
-  if (visibleButtons.length > 1 || tabState.sortMode === 'most-used') {
-    const sortToggle = document.createElement('button')
-    sortToggle.type = 'button'
-    sortToggle.className = 'folder-link'
-    sortToggle.textContent = 'Most used first'
-    sortToggle.setAttribute('aria-pressed', String(tabState.sortMode === 'most-used'))
-    sortToggle.addEventListener('click', context.onToggleSort)
-    headActions.appendChild(sortToggle)
-  }
+  // One line under the prompts: add one, and everything you can do to this
+  // tab behind ⋯.
+  const foot = document.createElement('div')
+  foot.className = 'folder-foot'
+
+  const addButton = document.createElement('button')
+  addButton.type = 'button'
+  addButton.className = 'add-tool-button'
+  addButton.innerHTML = '<span class="gi" aria-hidden="true">+</span> Add prompt'
+  addButton.addEventListener('click', context.onAddClick)
+  // Names the tab the new prompt goes into; the edit form defaults to it.
+  if (activeTab) addButton.setAttribute('aria-label', `Add prompt to ${activeTab.name}`)
+  foot.appendChild(addButton)
+
   if (activeTab) {
-    // Everything you can do to a tab, in place: no separate tab screen.
     const index = tabState.tabs.findIndex((t) => t.id === activeTab.id)
     const isDefault = tabState.defaultTabId === activeTab.id
-    headActions.appendChild(
+    foot.appendChild(
       renderPopoverMenu(`tab-${activeTab.id}`, `Tab options for ${activeTab.name}`, [
+        { label: 'Most used first', checked: tabState.sortMode === 'most-used', onSelect: context.onToggleSort },
         { label: 'Rename tab', onSelect: () => context.onStartRenameTab(activeTab.id) },
         {
           label: 'Move left',
@@ -423,8 +425,6 @@ export function renderApp(
       ]),
     )
   }
-  panelHead.appendChild(headActions)
-  panel.appendChild(panelHead)
 
   if (visibleButtons.length === 0) {
     const empty = document.createElement('p')
@@ -432,35 +432,35 @@ export function renderApp(
     empty.textContent = hasTabs ? 'No prompts in this tab yet.' : 'No prompts yet.'
     panel.appendChild(empty)
   } else {
-  const list = document.createElement('ul')
-  list.className = 'button-list'
-  visibleButtons.forEach((button) => {
-    const state = runState.get(button.id) ?? { isRunning: false, error: null }
-    list.appendChild(
-      renderButtonRow(button, {
-        isRunning: state.isRunning,
-        runError: state.error,
-        reorderable: tabState.sortMode === 'manual',
-        onRun: () => context.onRun(button),
-        onEdit: () => context.onEdit(button),
-        onDelete: () => context.onDelete(button),
-        onDrop: (draggedId, position) => context.onDrop(draggedId, button.id, position),
-        onArrowMove: (direction) => context.onArrowMove(button.id, direction),
-      }),
-    )
-  })
-  panel.appendChild(list)
+    const list = document.createElement('ul')
+    list.className = 'button-list'
+    visibleButtons.forEach((button, index) => {
+      const state = runState.get(button.id) ?? { isRunning: false, error: null }
+      list.appendChild(
+        renderButtonRow(button, {
+          isRunning: state.isRunning,
+          runError: state.error,
+          reorderable: tabState.sortMode === 'manual',
+          isFirst: index === 0,
+          isLast: index === visibleButtons.length - 1,
+          onRun: () => context.onRun(button),
+          onEdit: () => context.onEdit(button),
+          onDelete: () => context.onDelete(button),
+          onDrop: (draggedId, position) => context.onDrop(draggedId, button.id, position),
+          onArrowMove: (direction) => context.onArrowMove(button.id, direction),
+        }),
+      )
+    })
+    panel.appendChild(list)
+    // Until the first prompt is sent, say what clicking a row does.
+    if (Object.keys(tabState.buttonUsage).length === 0) {
+      const hint = document.createElement('p')
+      hint.className = 'run-hint'
+      hint.textContent = 'Click a prompt to put it in the chat box. You press Send.'
+      panel.appendChild(hint)
+    }
   }
-
-  // "Add tool" sits inside the tab and names it, so it is clear where the
-  // new tool will go. The edit form already defaults to the active tab.
-  const addButton = document.createElement('button')
-  addButton.type = 'button'
-  addButton.className = 'add-tool-button'
-  addButton.innerHTML = '<span class="gi" aria-hidden="true">+</span> '
-  addButton.append(activeTab ? `Add prompt to ${activeTab.name}` : 'Add prompt')
-  addButton.addEventListener('click', context.onAddClick)
-  panel.appendChild(addButton)
+  panel.appendChild(foot)
 
   folder.appendChild(panel)
   root.appendChild(folder)
@@ -491,12 +491,12 @@ export function renderApp(
     })
     actions.append(accept, decline)
     card.appendChild(actions)
-    root.appendChild(card)
+    folder.before(card)
   } else if (orgSession?.state === 'pending') {
     const banner = document.createElement('p')
     banner.className = 'org-pending-banner'
     banner.textContent = "You're signed in. Waiting for an admin to approve you."
-    root.appendChild(banner)
+    folder.before(banner)
   } else if (
     // `orgSession === null` means unresolved -- the /api/org-session call
     // never came back (offline, backend down), which is different from a

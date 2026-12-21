@@ -109,10 +109,6 @@ for (const site of SITES) {
       await expect(input).toHaveText('Hello from AIRE')
     }
 
-    // The usage rings read claude.ai's own numbers: Claude only.
-    const hasWidget = await page.evaluate(() => Boolean(document.getElementById('claude-tools-usage-widget')))
-    if (site.name !== 'Claude') expect(hasWidget).toBe(false)
-
     await page.waitForTimeout(400)
     await page.evaluate(site.clear)
     await expect

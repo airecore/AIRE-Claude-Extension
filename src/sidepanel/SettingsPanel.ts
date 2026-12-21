@@ -3,7 +3,7 @@ import { enabledProviders } from '../shared/auth/providers'
 import type { ProviderId } from '../shared/auth/providers'
 import { LINKS, extensionVersion } from '../shared/links'
 import { QA_ENABLED } from '../shared/qa/config'
-import { USAGE_SHARING_NOTICE } from '../shared/usage-sharing'
+import { USAGE_ENABLED, USAGE_SHARING_NOTICE } from '../shared/usage-sharing'
 
 export interface SettingsPanelContext {
   onExport: () => void
@@ -33,6 +33,8 @@ export interface SettingsPanelContext {
   checkingInvites?: boolean
   /** Start or open a training room (signed in only). */
   onOpenRoomHost?: () => void
+  /** Opens the panel in a slim window of its own. */
+  onOpenNarrowWindow?: () => void
   /** Tester build only: the feedback entry point and build label. */
   qa?: { buildLabel: string; onOpenFeedback: () => void } | null
 }
@@ -50,8 +52,9 @@ const HELP_STEPS = [
   'Click a prompt to type it into the chat box. Check it, then press Send. The extension never sends a message for you.',
   'Skills (prompts starting with /) are a Claude feature. On other sites they are typed in as plain text.',
   'Click Add prompt to choose from the AIRE library or to write your own.',
+  'Drag a prompt to reorder it. Its ⋯ menu has Edit, Move and Delete.',
   'In a class, click Join room and enter your trainer’s code to get the prompts they send.',
-  'Click + New to add a tab. Double-click a tab to rename it. Use the ⋯ menu to move or delete it.',
+  'Click + beside the tabs to add one. With more than three tabs, ⌄ lists them all. Double-click a tab to rename it. Use the ⋯ menu next to Add prompt to sort, move or delete it.',
   'Use Export prompts to keep a backup of your prompts.',
 ]
 
@@ -206,7 +209,7 @@ function renderAccount(context: SettingsPanelContext): HTMLElement {
   actions.appendChild(actionButton('Sign out', context.onSignOut))
   body.appendChild(actions)
 
-  if (org?.state === 'active') {
+  if (USAGE_ENABLED && org?.state === 'active') {
     const toggle = document.createElement('input')
     toggle.type = 'checkbox'
     toggle.className = 'settings-toggle'
@@ -272,6 +275,19 @@ function renderBackup(context: SettingsPanelContext): HTMLElement {
     success.setAttribute('role', 'status')
     body.appendChild(success)
   }
+  return section
+}
+
+/** Browsers set a minimum side panel width; a window can be narrower. */
+function renderWindow(onOpen: () => void): HTMLElement {
+  const { section, body } = card('settings-window', 'Narrow window')
+  body.appendChild(
+    row(
+      'Open in its own window',
+      'Slimmer than your browser lets a side panel be. Prompts go to the chat tab you used last.',
+      actionButton('Open', onOpen),
+    ),
+  )
   return section
 }
 
@@ -353,6 +369,7 @@ export function renderSettingsPanel(context: SettingsPanelContext): HTMLElement 
   container.appendChild(renderAccount(context))
   if (context.session && context.onOpenRoomHost) container.appendChild(renderTrainingRooms(context.onOpenRoomHost))
   container.appendChild(renderBackup(context))
+  if (context.onOpenNarrowWindow) container.appendChild(renderWindow(context.onOpenNarrowWindow))
   if (QA_ENABLED && context.qa) container.appendChild(renderTesterCard(context.qa))
   container.appendChild(renderHelp())
   container.appendChild(renderAbout())

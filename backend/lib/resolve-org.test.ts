@@ -48,6 +48,12 @@ describe('isPublicEmailDomain', () => {
     expect(isPublicEmailDomain('icloud.com')).toBe(true)
   })
 
+  it('knows regional and internet-provider addresses', () => {
+    for (const domain of ['bigpond.com', 'yahoo.com.au', 'hotmail.co.uk', 'fastmail.com']) {
+      expect(isPublicEmailDomain(domain)).toBe(true)
+    }
+  })
+
   it('returns false for a real company domain', () => {
     expect(isPublicEmailDomain('acme.com')).toBe(false)
   })

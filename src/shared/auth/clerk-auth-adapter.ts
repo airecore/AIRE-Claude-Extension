@@ -113,6 +113,43 @@ async function exchangeCodeForSession(
   }
 }
 
+const SIGN_IN_WINDOW = { width: 560, height: 900 }
+
+/**
+ * chrome.identity opens the sign-in window at a size of the browser's
+ * choosing, too short for the whole form, and has no option for it. So the
+ * next popup window to open is resized (never beyond the screen) and
+ * centred. Returns a function that stops waiting for one.
+ */
+function sizeNextSignInWindow(): () => void {
+  const resize = (opened: chrome.windows.Window): void => {
+    if (opened.type !== 'popup' || opened.id === undefined) return
+    stop()
+    // availLeft / availTop: where this screen starts when there are several.
+    const { availWidth, availHeight, availLeft = 0, availTop = 0 } = screen as Screen & {
+      availLeft?: number
+      availTop?: number
+    }
+    const width = Math.min(SIGN_IN_WINDOW.width, availWidth)
+    const height = Math.min(SIGN_IN_WINDOW.height, availHeight)
+    // Centred only if it opened on this screen: moving a window to a screen
+    // with a different scale makes Windows resize it again.
+    const { left = 0, top = 0 } = opened
+    const onThisScreen =
+      left >= availLeft && left < availLeft + availWidth && top >= availTop && top < availTop + availHeight
+    const centred = {
+      left: Math.round(availLeft + (availWidth - width) / 2),
+      top: Math.round(availTop + (availHeight - height) / 2),
+    }
+    chrome.windows
+      .update(opened.id, { width, height, ...(onThisScreen ? centred : {}) })
+      .catch((error) => console.debug('[Claude Tools] could not resize the sign-in window', error))
+  }
+  const stop = (): void => chrome.windows.onCreated.removeListener(resize)
+  chrome.windows.onCreated.addListener(resize)
+  return stop
+}
+
 export class ClerkAuthAdapter implements AuthAdapter {
   private async runAuthFlow(interactive: boolean): Promise<StoredSession | null> {
     const redirectUri = chrome.identity.getRedirectURL()
@@ -124,8 +161,9 @@ export class ClerkAuthAdapter implements AuthAdapter {
     const authUrl = buildClerkAuthUrl(redirectUri, challenge, state, interactive ? 'login' : undefined)
 
     let redirectUrl: string | undefined
+    const stopSizing = interactive ? sizeNextSignInWindow() : null
     try {
-      redirectUrl = await chrome.identity.launchWebAuthFlow(
+      redirectUrl =await chrome.identity.launchWebAuthFlow(
         interactive
           ? { url: authUrl, interactive: true }
           : {
@@ -147,6 +185,8 @@ export class ClerkAuthAdapter implements AuthAdapter {
         console.debug('[Claude Tools] silent Clerk token refresh not possible', error)
       }
       return null
+    } finally {
+      stopSizing?.()
     }
     if (!redirectUrl) return null
 
@@ -167,6 +207,8 @@ export class ClerkAuthAdapter implements AuthAdapter {
       sessionToken: exchanged.sessionToken,
       sessionExpiresAt: exchanged.expiresAt,
     }
+    // Signed out while a silent refresh was running: stay signed out.
+    if (!interactive && !(await readSession())) return null
     await writeSession(session)
     return session
   }
@@ -184,21 +226,29 @@ export class ClerkAuthAdapter implements AuthAdapter {
     return session ? { email: session.email } : null
   }
 
+  private refreshing: Promise<StoredSession | null> | null = null
+
   async getValidToken(): Promise<string | null> {
     const session = await readSession()
+    // Signed out. A silent re-auth here would sign the person back in from
+    // Clerk's own still-live cookie, without them asking.
+    if (!session) return null
     const now = Math.floor(Date.now() / 1000)
 
-    if (session?.sessionToken && isSessionTokenFresh(session.sessionExpiresAt, now)) {
+    if (session.sessionToken && isSessionTokenFresh(session.sessionExpiresAt, now)) {
       return session.sessionToken
     }
 
-    // Session token near expiry / absent -- a silent re-auth gets a fresh
-    // one from a still-live Clerk session cookie.
-    const refreshed = await this.runAuthFlow(false)
+    // Session token near expiry -- a silent re-auth gets a fresh one from a
+    // still-live Clerk session cookie. Callers at the same time share one.
+    this.refreshing ??= this.runAuthFlow(false).finally(() => {
+      this.refreshing = null
+    })
+    const refreshed = await this.refreshing
     if (refreshed?.sessionToken) return refreshed.sessionToken
 
     // Offline fallback: the stored session token, if it hasn't hard-expired.
-    if (session?.sessionToken) {
+    if (session.sessionToken) {
       const { exp } = decodeJwtPayload(session.sessionToken)
       if (!isTokenExpired(exp, now)) return session.sessionToken
     }

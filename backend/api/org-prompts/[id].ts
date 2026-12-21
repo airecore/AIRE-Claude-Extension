@@ -4,6 +4,9 @@ import { resolveEmail } from '../../lib/resolve-email.js'
 import { resolveDirectorContext } from '../../lib/require-director.js'
 import { nextSortOrder } from '../../lib/org-tab-helpers.js'
 import { withRateLimit } from '../../lib/with-rate-limit.js'
+import { orgQuery } from '../../lib/org-query.js'
+import { isUuid } from '../../lib/rooms.js'
+import { MAX_NAME, MAX_PROMPT_TEXT, requiredText } from '../../lib/limits.js'
 
 const sql = neon(process.env.DATABASE_URL ?? '')
 
@@ -14,7 +17,7 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   }
 
   const promptId = req.query.id
-  if (typeof promptId !== 'string') {
+  if (!isUuid(promptId)) {
     res.status(400).json({ error: 'invalid prompt id' })
     return
   }
@@ -51,7 +54,7 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     }
 
     // PATCH
-    const body = req.body as { name?: unknown; promptText?: unknown; type?: unknown; tabId?: unknown }
+    const body = (req.body ?? {}) as { name?: unknown; promptText?: unknown; type?: unknown; tabId?: unknown }
     const updates: {
       name?: string
       prompt_text?: string
@@ -60,18 +63,20 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
       sort_order?: number
     } = {}
     if (body.name !== undefined) {
-      if (typeof body.name !== 'string' || body.name.trim().length === 0) {
-        res.status(400).json({ error: 'name must be a non-empty string' })
+      const name = requiredText(body.name, MAX_NAME)
+      if (!name) {
+        res.status(400).json({ error: `name must be 1 to ${MAX_NAME} characters` })
         return
       }
-      updates.name = body.name.trim()
+      updates.name = name
     }
     if (body.promptText !== undefined) {
-      if (typeof body.promptText !== 'string' || body.promptText.trim().length === 0) {
-        res.status(400).json({ error: 'promptText must be a non-empty string' })
+      const promptText = requiredText(body.promptText, MAX_PROMPT_TEXT)
+      if (!promptText) {
+        res.status(400).json({ error: `promptText must be 1 to ${MAX_PROMPT_TEXT} characters` })
         return
       }
-      updates.prompt_text = body.promptText.trim()
+      updates.prompt_text = promptText
     }
     if (body.type !== undefined) {
       if (body.type !== 'prompt' && body.type !== 'skill') {
@@ -81,22 +86,22 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
       updates.type = body.type
     }
     if (body.tabId !== undefined) {
-      if (typeof body.tabId !== 'string') {
-        res.status(400).json({ error: 'tabId must be a string' })
+      if (!isUuid(body.tabId)) {
+        res.status(400).json({ error: 'invalid tabId' })
         return
       }
-      const tabRows = (await sql`
+      const tabRows = await orgQuery<{ id: string }>(sql, director.orgId, sql`
         SELECT id FROM org_tabs WHERE id = ${body.tabId} AND org_id = ${director.orgId}
-      `) as { id: string }[]
+      `)
       if (tabRows.length === 0) {
         res.status(400).json({ error: 'tabId is not a tab of this organisation' })
         return
       }
       updates.tab_id = body.tabId
       updates.sort_order = nextSortOrder(
-        ((await sql`
+        (await orgQuery<{ sort_order: number }>(sql, director.orgId, sql`
           SELECT sort_order FROM prompts WHERE org_id = ${director.orgId} AND tab_id = ${body.tabId}
-        `) as { sort_order: number }[]).map((r) => r.sort_order),
+        `)).map((r) => r.sort_order),
       )
     }
     if (Object.keys(updates).length === 0) {

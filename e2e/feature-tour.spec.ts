@@ -157,8 +157,8 @@ test('tour: every personal feature', async ({ context }) => {
 
   // Reorder with the keyboard.
   const namesInOrder = () => page.locator('.button-row-name').allInnerTexts()
-  await page.getByRole('button', { name: /^Reorder Beta/ }).focus()
-  await page.keyboard.press('ArrowUp')
+  await page.getByRole('button', { name: 'Run Beta' }).focus()
+  await page.keyboard.press('Alt+ArrowUp')
   await expect.poll(namesInOrder).toEqual(['Beta', 'Alpha'])
 
   // Run and send.
@@ -166,8 +166,10 @@ test('tour: every personal feature', async ({ context }) => {
   await sendInClaude(claude, 'alpha edited')
 
   // Sort by most used.
-  await page.getByRole('button', { name: 'Most used first' }).click()
-  await expect(page.getByRole('button', { name: 'Most used first' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Tab options for General' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Most used first' }).click()
+  await expect(page.getByRole('button', { name: 'Tab options for General' })).toBeVisible()
+  await expect(page.locator('[role="menuitemcheckbox"]')).toHaveAttribute('aria-checked', 'true')
 
   // Tabs: create, rename, move, open first, delete.
   await page.getByRole('button', { name: 'Add tab' }).click()

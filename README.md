@@ -6,11 +6,6 @@ Saved prompts for [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com),
 Clicking a button types the prompt into that site's chat box for you to
 check. **Nothing is ever sent automatically.**
 
-A usage box in each site's sidebar shows how much of your limit you've
-used: Claude (session, weekly, extra usage), Gemini (current and weekly,
-updated whenever you open Gemini's Usage page) and ChatGPT (uses left per
-feature, such as deep research and images). Copilot shows no usage
-anywhere, so it has no box.
 No API keys or extra accounts are needed: the extension works inside the
 sites you already sign in to.
 
@@ -112,7 +107,7 @@ them, so use reload instead.)
   prompt library, invites, membership and admin analytics. This part
   talks to the hosted backend — see [Organisations](#organisations).
 
-Version **1.0.0** — feature-complete, tested, and prepared for the Chrome
+Version **1.0.2** (set in `package.json`; `pnpm run bump` raises it) — feature-complete, tested, and prepared for the Chrome
 Web Store. What is still needed before submitting is listed in
 [Before launch](#before-launch--what-is-still-needed).
 
@@ -259,7 +254,7 @@ email code, enterprise SSO).
    redirect URI as well.
 2. Put the instance host in `CLERK_DOMAIN` and the client ID in
    `CLERK_OAUTH_CLIENT_ID` in **`src/shared/auth/providers.ts`**, and
-   commit. The manifest's host permissions are generated from it.
+   commit.
 3. Set `CLERK_ISSUER` and `CLERK_OAUTH_CLIENT_ID` in Vercel and redeploy.
 4. Turn on the sign-in methods you want under **Social Connections** and
    **SSO Connections**. No code change is needed.
@@ -297,8 +292,10 @@ secret key live only in Vercel environment variables. There is no `.env` file to
 - **Run a button:** click its name. The text is typed into the chat box
   of the site in front (Claude, ChatGPT, Copilot or Gemini) and nothing
   else happens. You press Send.
-- **Reorder:** drag a row by its handle, or focus it and use Arrow
-  Up/Down.
+- **Reorder:** drag a prompt, press Alt+Up / Alt+Down on it, or use Move
+  up / Move down in its ⋯ menu.
+- **Narrow window:** Chrome and Edge set a minimum side panel width.
+  Settings → **Narrow window** opens the panel in a slimmer window.
 - **Tabs:** sort buttons into tabs (Writing, Code, …).
 - **Export / import:** Settings → **Export prompts** saves all your buttons
   to a JSON file; **Import prompts** adds buttons from a JSON file to your
@@ -368,9 +365,10 @@ Signing in is optional; personal buttons never need it.
   one admin.
 - **Shared tabs:** members see the organisation's shared prompts as tabs
   next to their personal ones.
-- **Usage reporting:** while signed in, an active member's session,
-  weekly and extra-usage percentages are reported for admins to see.
-  Reporting stops on sign-out or leaving.
+- **Usage limits (off):** the usage box on the chat sites, and sharing
+  usage percentages with admins, are switched off. Build with
+  `AIRE_USAGE=1` to turn them back on, and restore the usage wording in
+  `CHROMEWEBSTORE.md` and `backend/public/privacy.html` first.
 
 Security: every admin action is checked **on the server**. The backend
 works out the caller's email from their verified sign-in token and
@@ -555,7 +553,7 @@ justifications, data-use answers, assets) is in
   extension shows "couldn't find …'s chat box" and needs a code update.
 - **Adding a site** means an entry in `src/shared/sites.ts` and
   `src/content/site-inputs.ts`, and a case in `e2e/chat-sites.spec.ts`.
-- **Usage differs by site.** Claude: live percentages. Gemini: only its
+- **Usage differs by site** (when switched on). Claude: live percentages. Gemini: only its
   Usage page shows them, so the box keeps the numbers from the last time
   that page was opened (its refresh button opens it). ChatGPT: uses left
   per feature, with no percentage, so it isn't sent to the admin
@@ -564,7 +562,8 @@ justifications, data-use answers, assets) is in
   column; re-run `backend/schema.sql` in Neon before deploying.
 - **Demo font.** The bundled Alfabet font files are a demo licence with
   most punctuation removed (system font is used for those characters).
-  Replace them with the licensed files before the public release.
+  The store build leaves them out and uses the system font. After adding
+  the licensed files, build with `AIRE_LICENSED_FONTS=1`.
 
 ---
 

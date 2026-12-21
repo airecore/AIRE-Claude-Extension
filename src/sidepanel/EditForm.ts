@@ -70,6 +70,7 @@ export function renderEditForm(
   const nameInput = document.createElement('input')
   nameInput.type = 'text'
   nameInput.required = true
+  nameInput.maxLength = 120
   nameInput.value = button?.name ?? ''
   nameLabel.appendChild(nameInput)
   form.appendChild(nameLabel)
